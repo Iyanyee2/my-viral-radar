@@ -5,7 +5,8 @@ Viral Posts Dashboard Generator
 Pulls the posts table from Supabase and bakes a static dashboard into
 docs/index.html for GitHub Pages.
 
-- Videos play inline via Instagram's official /embed/ iframe (never expires).
+- Videos play inline via Instagram's / Facebook's official embed iframe (never expires).
+- 小红书 has no official embed: its cards show the note cover and open the note.
 - Status writes go straight to Supabase from the browser using the anon key
   (baked into the page). RLS + a column-level grant limit anon to updating
   the status column only, so the key is safe to publish — no login needed.
@@ -27,7 +28,7 @@ SUPABASE_ANON_KEY = os.environ.get("SUPABASE_ANON_KEY", "")  # public key, baked
 # Falls back to sensible defaults so the page still builds before they're set.
 BRAND = os.environ.get("BRAND") or "爆款雷达"
 SYNC_DAY = os.environ.get("SYNC_DAY") or "每周"
-TRACKER_LABEL = {"IG": BRAND + " 竞对", "FB": BRAND + " · Facebook"}
+TRACKER_LABEL = {"IG": BRAND + " 竞对", "FB": BRAND + " · Facebook", "XHS": BRAND + " · 小红书"}
 STATUSES = ["未处理", "拍摄中", "已处理", "跳过"]
 
 # comment-bait CTA patterns — require an explicit gated keyword:
@@ -89,8 +90,30 @@ def _fb_handle(name):
     return n.lstrip("@").strip().lower()
 
 
+def _xhs_handle(name):
+    """Same rules as sync_xhs.xhs_handle: profile link / 24-char id -> id,
+    小红书号 -> lower-cased, share link -> kept."""
+    n = (name or "").strip()
+    if not n:
+        return ""
+    m = re.search(r"/user/profile/([0-9a-f]{24})", n, re.I)
+    if m:
+        return m.group(1).lower()
+    if re.fullmatch(r"[0-9a-f]{24}", n, re.I):
+        return n.lower()
+    if n.startswith("http") or "xhslink" in n:
+        return n.lower()
+    return n.lstrip("@").strip().lower()
+
+
 def page_url(tracker, handle):
     h = handle or ""
+    if tracker == "XHS":
+        if re.fullmatch(r"[0-9a-f]{24}", h, re.I):
+            return f"https://www.xiaohongshu.com/user/profile/{h}"
+        if h.startswith("http"):
+            return h
+        return "https://www.xiaohongshu.com/search_result?keyword=" + urllib.parse.quote(h)
     if tracker == "FB":
         return (f"https://www.facebook.com/profile.php?id={h}" if h.isdigit()
                 else f"https://www.facebook.com/{h}/")
@@ -100,6 +123,8 @@ def page_url(tracker, handle):
 def _handle(name, tracker="IG"):
     if tracker == "FB":
         return _fb_handle(name)
+    if tracker == "XHS":
+        return _xhs_handle(name)
     """Normalise a competitor handle the way sync_content.py does, so the two
     scripts always agree on what '@Nike' and 'instagram.com/nike/' mean."""
     n = (name or "").strip()
@@ -150,12 +175,23 @@ def normalize(r):
     tr = (r.get("transcript") or "")
     brk = (r.get("ai_breakdown") or "")
     er = r.get("engagement_rate") or 0
+    tk = (r.get("tracker") or "IG").upper()
+    comp = r.get("competitor") or ""
+    if tk == "XHS":
+        who = (r.get("author_name") or "").strip() or comp
+    elif tk == "FB":
+        who = comp
+    else:
+        who = "@" + comp
     return {
         "id": post_id,
         "tracker": TRACKER_LABEL.get(r.get("tracker"), r.get("tracker") or "AI Competitors"),
         "tk": (r.get("tracker") or "IG").upper(),
         "shares": r.get("shares") or 0,
         "views": r.get("views") or 0,
+        "collects": r.get("collects") or 0,
+        "who": who,
+        "thumb": (r.get("thumbnail_url") or "") if tk == "XHS" else "",
         "page": page_url((r.get("tracker") or "IG").upper(), r.get("competitor") or ""),
         "competitor": r.get("competitor") or "",
         "caption": caption,
@@ -170,8 +206,8 @@ def normalize(r):
         "er": round(float(er) * 100, 2),
         "followers": r.get("followers") or 0,
         "date": r.get("post_date") or "",
-        "url": r.get("post_url") or (f"https://www.instagram.com/p/{post_id}/" if (r.get("tracker") or "IG").upper() != "FB"
-                                  else page_url("FB", r.get("competitor") or "")),
+        "url": r.get("post_url") or (page_url(tk, comp) if tk in ("FB", "XHS")
+                                  else f"https://www.instagram.com/p/{post_id}/"),
         "video": bool(r.get("is_video")) or (r.get("post_type") in ("Video", "Reel")) or bool(r.get("video_url")),
         "ratio": 0,
         "score": float(r.get("viral_score") or 0),
@@ -325,6 +361,12 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 
   .embed { position: relative; width: 100%; aspect-ratio: 4/5; background: var(--embed); }
   .embed iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .embed.xhs { aspect-ratio: 3/4; }
+  .embed a.xcover { position: absolute; inset: 0; display: block; overflow: hidden; z-index: 1; }
+  .embed a.xcover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .embed a.xcover .xtag { position: absolute; left: 10px; bottom: 10px; padding: 4px 10px; border-radius: 999px;
+    background: rgba(255,36,66,.92); color: #fff; font-size: 12px; font-weight: 600; }
+  .badge.bxhs { background: rgba(255,36,66,.12); color: #ff2442; border-color: rgba(255,36,66,.3); }
   .embed .ph { position: absolute; inset: 0; display: grid; place-items: center;
     background: linear-gradient(110deg, var(--shim-a) 8%, var(--shim-b) 18%, var(--shim-a) 33%);
     background-size: 200% 100%; animation: shimmer 1.5s linear infinite; }
@@ -444,6 +486,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
   <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 2 2 7l10 5 10-5-10-5z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></symbol>
   <symbol id="i-grip" viewBox="0 0 24 24"><circle cx="9" cy="5" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="19" r="1"/></symbol>
   <symbol id="i-pct" viewBox="0 0 24 24"><path d="M19 5 5 19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></symbol>
+  <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></symbol>
   <symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/></symbol>
 </svg>
 <header>
@@ -460,7 +503,8 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       <option value="x">按 爆款倍数 (vs 自家平均)</option>
       <option value="score">按 Viral Score</option>
       <option value="er">按 Engagement Rate</option>
-      <option value="shares">按 Shares 分享 (FB)</option>
+      <option value="collects">按 收藏 (小红书)</option>
+      <option value="shares">按 Shares 分享 (FB / 小红书)</option>
       <option value="comments">按 Comments</option>
       <option value="likes">按 Likes</option>
       <option value="date">按 最新日期</option>
@@ -484,7 +528,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
   <div class="empty" id="empty" style="display:none"><svg class="ic"><use href="#i-search"/></svg>没有符合条件的帖子</div>
   <div class="more" id="moreWrap" style="display:none"><button id="moreBtn">载入更多</button></div>
 </main>
-<footer>数据来源 Supabase · __SYNC_DAY__自动更新 · 状态更改即时同步全团队 · 视频由 Instagram / Facebook 官方 embed 播放</footer>
+<footer>数据来源 Supabase · __SYNC_DAY__自动更新 · 状态更改即时同步全团队 · 视频由 Instagram / Facebook 官方 embed 播放 · 小红书点封面去原笔记看</footer>
 <div id="toast"></div>
 <script id="data" type="application/json">__DATA__</script>
 <script>
@@ -524,13 +568,14 @@ function toast(msg, ok) {
 }
 
 // filters
-const comps = [...new Set(DATA.map(d => d.competitor))].sort();
-comps.forEach(c => { const o = document.createElement('option'); o.value = c; o.textContent = '@'+c; $('fComp').appendChild(o); });
+const whoOf = {}; DATA.forEach(d => { whoOf[d.competitor] = d.who || ('@' + d.competitor); });
+const comps = Object.keys(whoOf).sort((a, b) => whoOf[a].replace(/^@/, '').localeCompare(whoOf[b].replace(/^@/, '')));
+comps.forEach(c => { const o = document.createElement('option'); o.value = c; o.textContent = whoOf[c]; $('fComp').appendChild(o); });
 [...new Set(DATA.map(d => d.tracker))].forEach(t => { const o = document.createElement('option'); o.value = t; o.textContent = t; $('fTracker').appendChild(o); });
 
 function matchQ(d) {
   const q = ($('fSearch').value || '').trim().toLowerCase();
-  return !q || (d.caption + ' ' + (d.tags || '') + ' ' + (d.transcript || '') + ' ' + (d.brk || '') + ' ' + d.competitor).toLowerCase().includes(q);
+  return !q || (d.caption + ' ' + (d.tags || '') + ' ' + (d.transcript || '') + ' ' + (d.brk || '') + ' ' + d.competitor + ' ' + (d.who || '')).toLowerCase().includes(q);
 }
 
 function basePool() {
@@ -542,7 +587,7 @@ function basePool() {
 function filtered() {
   const s = $('fSort').value;
   let arr = basePool().filter(d => curTab === '全部' || d.status === curTab);
-  const key = { score:'score', er:'er', comments:'comments', likes:'likes', shares:'shares', x:'x' }[s];
+  const key = { score:'score', er:'er', comments:'comments', likes:'likes', shares:'shares', collects:'collects', x:'x' }[s];
   if (s === 'date') arr.sort((a,b) => (b.date||'').localeCompare(a.date||''));
   else arr.sort((a,b) => (b[key]||0) - (a[key]||0));
   return arr;
@@ -577,7 +622,21 @@ const io = new IntersectionObserver(entries => {
   entries.forEach(e => {
     if (e.isIntersecting) {
       const el = e.target, pid = el.dataset.pid;
-      if (!el.querySelector('iframe')) {
+      if (el.dataset.tk === 'XHS') {
+        if (!el.querySelector('a.xcover')) {
+          const a = document.createElement('a');
+          a.className = 'xcover'; a.href = el.dataset.url; a.target = '_blank'; a.rel = 'noopener';
+          a.title = '在小红书打开这篇笔记';
+          if (el.dataset.thumb) {
+            const im = document.createElement('img');
+            im.src = el.dataset.thumb; im.loading = 'lazy'; im.referrerPolicy = 'no-referrer'; im.alt = '';
+            im.onerror = () => im.remove();
+            a.appendChild(im);
+          }
+          a.insertAdjacentHTML('beforeend', '<span class="xtag">' + (el.dataset.v === '1' ? '▶ 视频笔记' : '图文笔记') + ' · 去小红书看</span>');
+          el.appendChild(a);
+        }
+      } else if (!el.querySelector('iframe')) {
         const f = document.createElement('iframe');
         if (el.dataset.tk === 'FB') {
           f.src = 'https://www.facebook.com/plugins/' + (el.dataset.v === '1' ? 'video' : 'post') + '.php?href='
@@ -603,7 +662,7 @@ async function setStatus(d, val) {
     if (!r.ok) throw new Error('HTTP ' + r.status);
     d.status = val;
     cacheStatus(d.id, val);
-    toast('✓ @' + d.competitor + ' 已移到「' + val + '」', true);
+    toast('✓ ' + d.who + ' 已移到「' + val + '」', true);
   } catch (e) {
     toast('更新失败: ' + e.message + (String(e.message).includes('401') || String(e.message).includes('403') ? ' — 密钥无效?' : ''), false);
   }
@@ -626,18 +685,18 @@ function card(d, idx) {
     document.body.classList.remove('dragging');
     dragRec = null;
   };
-  const typeIcon = d.video ? 'video' : (d.type === 'Carousel' ? 'layers' : 'image');
+  const typeIcon = d.video ? 'video' : ((d.type === 'Carousel' || d.type === '图文') ? 'layers' : 'image');
   const days = d.days, horse = d.horse;
   const ago = days === null ? '' : (days === 0 ? '今天' : days + '天前');
   const lines = (d.caption || '').split('\\n').map(l => l.trim()).filter(Boolean);
   const hook = lines[0] || '';
   const tr = (d.transcript && d.transcript !== '(转录失败)' && d.transcript !== '(无口播内容)') ? d.transcript : '';
   el.innerHTML = `
-    <div class="embed" data-pid="${d.id}" data-tk="${d.tk}" data-url="${esc(d.url)}" data-v="${d.video ? 1 : 0}"><div class="ph"><svg class="ic"><use href="#i-${typeIcon}"/></svg></div></div>
+    <div class="embed${d.tk === 'XHS' ? ' xhs' : ''}" data-pid="${d.id}" data-tk="${d.tk}" data-url="${esc(d.url)}" data-thumb="${esc(d.thumb || '')}" data-v="${d.video ? 1 : 0}"><div class="ph"><svg class="ic"><use href="#i-${typeIcon}"/></svg></div></div>
     <div class="meta">
       <div class="row1">
         <span class="handle" title="拖到上方 tab 即可归类">${I('grip')}</span>
-        <a class="who" href="${d.page}" target="_blank">${d.tk === 'FB' ? '' : '@'}${esc(d.competitor)}</a>
+        <a class="who" href="${d.page}" target="_blank">${esc(d.who)}</a>${d.tk === 'XHS' ? '<span class="badge bxhs">小红书</span>' : ''}
         <span class="badge">${d.type || '-'}</span>
         ${days !== null && days <= 7 ? '<span class="badge bnew">' + I('star') + '新帖</span>' : ''}
         ${horse ? '<span class="badge bhorse">' + I('zap') + '黑马</span>' : ''}
@@ -648,9 +707,10 @@ function card(d, idx) {
         <span class="num hot" title="Viral Score">${I('flame')}<b>${d.score}</b></span>
         ${(d.x || 0) >= 2 ? '<span class="num x" title="是自家平均热度的多少倍">' + I('trend') + '<b>×' + d.x + '</b></span>' : ''}
         <span class="num er" title="Engagement Rate">${I('pct')}<b>${d.er}%</b></span>
-        <span class="num" title="${d.tk === 'FB' ? 'Reactions 心情反应' : 'Likes'}">${I('heart')}<b>${d.likes > 0 || d.tk === 'FB' ? fmt(d.likes) : '隐藏'}</b></span>
+        <span class="num" title="${d.tk === 'FB' ? 'Reactions 心情反应' : (d.tk === 'XHS' ? '赞' : 'Likes')}">${I('heart')}<b>${d.likes > 0 || d.tk !== 'IG' ? fmt(d.likes) : '隐藏'}</b></span>
         <span class="num" title="Comments">${I('msg')}<b>${fmt(d.comments)}</b></span>
-        ${d.tk === 'FB' ? '<span class="num" title="Shares 分享">' + I('share') + '<b>' + fmt(d.shares) + '</b></span>' : ''}
+        ${d.tk === 'XHS' ? '<span class="num" title="收藏">' + I('bookmark') + '<b>' + fmt(d.collects) + '</b></span>' : ''}
+        ${d.tk === 'FB' || d.tk === 'XHS' ? '<span class="num" title="Shares 分享">' + I('share') + '<b>' + fmt(d.shares) + '</b></span>' : ''}
         ${d.tk === 'FB' && d.views > 0 ? '<span class="num" title="Views 播放">' + I('video') + '<b>' + fmt(d.views) + '</b></span>' : ''}
         <span class="num" title="Followers">${I('users')}<b>${fmt(d.followers)}</b></span>
       </div>
@@ -662,7 +722,7 @@ function card(d, idx) {
         ${tr ? '<button class="abtn mic" title="复制视频口播逐字稿">' + I('mic') + '口播</button>' : ''}
         ${d.my ? '<button class="abtn minec" title="复制我的改写口播稿(可直接拍)">' + I('mic') + '我的稿</button>' : ''}
         <button class="abtn brief" title="复制拍摄 Brief(数据+Hook+AI拆解+我的稿+口播稿+文案)">${I('clip')}Brief</button>
-        <a class="abtn" href="${d.url}" target="_blank" title="${d.tk === 'FB' ? '打开 Facebook 原帖' : '打开 Instagram 原帖'}">${I('ext')}</a></div>
+        <a class="abtn" href="${d.url}" target="_blank" title="${d.tk === 'FB' ? '打开 Facebook 原帖' : (d.tk === 'XHS' ? '打开小红书原笔记' : '打开 Instagram 原帖')}">${I('ext')}</a></div>
     </div>`;
   const capEl = el.querySelector('.cap');
   const restTxt = lines.slice(1).join('\\n');
@@ -685,9 +745,9 @@ function card(d, idx) {
     navigator.clipboard.writeText(d.my).then(() => toast('✓ 我的改写稿已复制', true));
   el.querySelector('.brief').onclick = () => {
     const NL = String.fromCharCode(10);
-    const parts = ['🎬 爆款参考 @' + d.competitor + ((d.x || 0) >= 2 ? '(自家平均 ×' + d.x + ')' : ''),
+    const parts = ['🎬 爆款参考 ' + d.who + (d.tk === 'XHS' ? '(小红书)' : '') + ((d.x || 0) >= 2 ? '(自家平均 ×' + d.x + ')' : ''),
       '📊 🔥' + d.score + ' | ER ' + d.er + '% | ❤️ ' + (d.likes > 0 ? fmt(d.likes) : '隐藏') +
-      ' | 💬 ' + fmt(d.comments) + ' | 👥 ' + fmt(d.followers) + (ago ? ' | ' + ago : ''),
+      ' | 💬 ' + fmt(d.comments) + (d.tk === 'XHS' ? ' | ⭐ 收藏 ' + fmt(d.collects) : '') + ' | 👥 ' + fmt(d.followers) + (ago ? ' | ' + ago : ''),
       '🔗 ' + d.url, '✍️ Hook: ' + hook];
     if (d.brk) parts.push('——— AI 拆解 ———', d.brk);
     if (d.my) parts.push('——— 我的版本(可直接拍)———', d.my);
@@ -1062,7 +1122,7 @@ TEAM_TEMPLATE = """<!DOCTYPE html>
       <ol>
         <li>打开 Supabase「<b>competitors</b>」表,加一行</li>
         <li><b>Username</b>:贴账号名或 IG <b>主页</b>链接都行(带 ?igsh= 参数没关系;不要贴帖子链接)</li>
-        <li><b>Tracker</b>:填 IG(Instagram 账号)或 FB(Facebook 公开专页)</li>
+        <li><b>Tracker</b>:填 IG(Instagram 账号)、FB(Facebook 公开专页)或 XHS(小红书,贴主页链接或小红书号)</li>
         <li><b>Active</b>:打勾✅ — <b>没勾不会抓</b></li>
         <li>每周一自动生效;停止追踪 = 取消勾,不用删行</li>
       </ol>
@@ -1192,7 +1252,7 @@ async function setStatus(d, val) {
     if (!r.ok) throw new Error('HTTP ' + r.status);
     d.status = val;
     cacheStatus(d.id, val);
-    toast('✓ @' + d.competitor + ' → ' + val, true);
+    toast('✓ ' + (d.who || d.competitor) + ' → ' + val, true);
   } catch (e) {
     toast('失败: ' + e.message, false);
   }
@@ -1217,7 +1277,7 @@ function renderWork() {
   if (!shoot.length) sl.innerHTML = '<div class="none">队列是空的 — Marketer 去爆款雷达挑几条拖进「拍摄中」</div>';
   shoot.forEach(d => {
     const r = document.createElement('div'); r.className = 'row';
-    r.innerHTML = '<a class="who2" href="' + d.page + '" target="_blank">' + (d.tk === 'FB' ? '' : '@') + esc(d.competitor) + '</a>'
+    r.innerHTML = '<a class="who2" href="' + d.page + '" target="_blank">' + esc(d.who || d.competitor) + '</a>'
       + ((d.x || 0) >= 2 ? '<span class="xb">×' + d.x + '</span>' : '')
       + '<span class="hookline">' + esc(firstLine(d.caption)) + '</span>'
       + '<a class="pill" href="' + d.url + '" target="_blank">' + I('ext') + '原帖</a>'
@@ -1235,7 +1295,7 @@ function renderWork() {
   picks.forEach(d => {
     const r = document.createElement('div'); r.className = 'row';
     r.innerHTML = '<span class="xb">×' + d.x + '</span>'
-      + '<a class="who2" href="' + d.page + '" target="_blank">' + (d.tk === 'FB' ? '' : '@') + esc(d.competitor) + '</a>'
+      + '<a class="who2" href="' + d.page + '" target="_blank">' + esc(d.who || d.competitor) + '</a>'
       + '<span class="hookline">' + esc(firstLine(d.caption))
       + '<small>🔥' + d.score + ' · ER ' + d.er + '% · 💬' + fmt(d.comments) + '</small></span>'
       + '<a class="pill" href="' + d.url + '" target="_blank">' + I('ext') + '原帖</a>'
