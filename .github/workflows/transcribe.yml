@@ -2,7 +2,7 @@ name: Transcribe Videos
 
 on:
   workflow_run:
-    workflows: ["Sync Content"]
+    workflows: ["Sync Content", "Sync Facebook"]
     types: [completed]
   workflow_dispatch:
 
