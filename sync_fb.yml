@@ -1,0 +1,23 @@
+name: Sync Facebook
+
+on:
+  schedule:
+    # 每周一 11:30 大马时间(UTC 03:30),比 IG 的 Sync Content 晚半小时
+    - cron: "30 3 * * 1"
+  workflow_dispatch:
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Sync Facebook pages
+        env:
+          TRACKER: FB
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: python sync_facebook.py
