@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh"><head>
+<html lang="zh">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<meta http-equiv="refresh" content="60">
 <script>
 /* 主题:light(默认)/ dark / system,存在 localStorage 'vr-theme',整个网站共用 */
 (function () {
@@ -25,24 +25,489 @@
   window.addEventListener('storage', function (e) { if (e.key === KEY) { pref = e.newValue || 'light'; changed(); } });
 })();
 </script>
-<title>爆款雷达 · 还在加载</title>
+<title>工作台</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
-  :root{color-scheme:light;--bg:#f5f6fa;--text:#151b26;--muted:#586276;--faint:#8a93a4;--ring:#dfe3ea}
-  :root[data-theme="dark"]{color-scheme:dark;--bg:#0a0d13;--text:#e8e8ea;--muted:#9a9aa2;--faint:#6e6e78;--ring:#2a2f3a}
-  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;
-       background:var(--bg);color:var(--text);text-align:center;padding:24px;
-       font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif}
-  .spin{width:34px;height:34px;margin:0 auto 26px;border:3px solid var(--ring);
-        border-top-color:#ff785a;border-radius:50%;animation:s 1s linear infinite}
-  @keyframes s{to{transform:rotate(360deg)}}
-  h1{font-size:23px;margin:0 0 14px;font-weight:600}
-  p{margin:8px 0;color:var(--muted);font-size:15px;line-height:1.75}
-  .hint{margin-top:30px;font-size:13.5px;color:var(--faint)}
-  @media(prefers-reduced-motion:reduce){.spin{animation:none}}
-</style></head><body><div>
-  <div class="spin"></div>
-  <h1>你的页面还在加载中,请稍等</h1>
-  <p>第一次大约需要 20-60 分钟。</p>
-  <p>这一页会自己刷新,你可以先去忙别的。</p>
-  <p class="hint">等很久都没变?回到安装 SOP 第 7 步,<br>到仓库的 Actions 看 Sync Content 有没有跑完。</p>
-</div></body></html>
+  :root {
+    color-scheme: light;
+    --bg: #f5f6fa; --card: #ffffff; --card-hi: #f2f4f8; --border: #e1e5ed; --border-hi: #c8d0dd;
+    --text: #151b26; --muted: #586276; --faint: #8a93a4; --accent: #2563eb; --green: #11905a;
+    --orange: #c2690b; --pink: #d6336c; --red: #d92d2d; --fire1: #ff8a3d; --fire2: #ff4d6d; --hot: #e0561f;
+    --header-bg: rgba(245,246,250,.88); --inset: #f5f6fa; --embed: #eceff5;
+    --shim-a: #eceff5; --shim-b: #f8f9fc; --scroll: #c8d0dd; --scroll-hi: #a9b3c3; --ghost: #b3bccb;
+    --cnt-bg: rgba(21,27,38,.06); --shadow: rgba(30,40,60,.13); --overlay: rgba(245,246,250,.92);
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #0a0d13; --card: #11151d; --card-hi: #151a24; --border: #1d2430; --border-hi: #2c3546;
+    --text: #e8ecf3; --muted: #8a94a6; --faint: #5b6577; --accent: #5ea1ff; --green: #3fd68f;
+    --orange: #f0a33f; --pink: #ff6b9d; --red: #ff5c5c; --fire1: #ff8a3d; --fire2: #ff4d6d; --hot: #ff7a4d;
+    --header-bg: rgba(10,13,19,.86); --inset: #0c0f16; --embed: #080b10;
+    --shim-a: #0b0e15; --shim-b: #121826; --scroll: #232c3b; --scroll-hi: #2c3546; --ghost: #2c3546;
+    --cnt-bg: rgba(255,255,255,.06); --shadow: rgba(0,0,0,.45); --overlay: rgba(6,8,12,.88);
+  }
+  :root {
+    --font:'Inter',-apple-system,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;
+    --disp:'Space Grotesk','Inter','PingFang SC','Microsoft YaHei',sans-serif;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--text); font-family:var(--font); -webkit-font-smoothing:antialiased; }
+  ::selection { background:rgba(94,161,255,.3); }
+  ::-webkit-scrollbar { width:10px; } ::-webkit-scrollbar-thumb { background:var(--scroll); border-radius:8px; }
+  :focus-visible { outline:2px solid var(--accent); outline-offset:2px; border-radius:6px; }
+  .ic { width:14px; height:14px; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; fill:none; flex:none; }
+
+  header { position:sticky; top:0; z-index:50; background:var(--header-bg);
+    backdrop-filter:blur(14px); border-bottom:1px solid var(--border); padding:13px 20px; }
+  .hrow { display:flex; flex-wrap:wrap; gap:10px; align-items:center; max-width:1200px; margin:0 auto; }
+  .brand { display:flex; align-items:center; gap:10px; margin-right:auto; }
+  .mark { width:31px; height:31px; border-radius:9px; display:grid; place-items:center;
+    background:linear-gradient(135deg,var(--fire1),var(--fire2)); box-shadow:0 4px 16px rgba(255,92,80,.35); }
+  .mark .ic { width:17px; height:17px; color:#fff; }
+  h1 { font-family:var(--disp); font-size:16.5px; font-weight:700; line-height:1.15; }
+  h1 small { display:block; color:var(--faint); font-family:var(--font); font-weight:400; font-size:10.5px; }
+  .me { display:flex; align-items:center; gap:8px; font-size:13px; color:var(--muted); cursor:pointer;
+    background:var(--card); border:1px solid var(--border); border-radius:10px; padding:7px 12px;
+    transition:border-color .18s; }
+  .me:hover { border-color:var(--border-hi); }
+  .me b { color:var(--text); }
+
+  nav { display:flex; gap:7px; max-width:1200px; margin:12px auto 0; flex-wrap:wrap; }
+  .ntab { display:inline-flex; align-items:center; gap:7px; background:var(--card);
+    border:1px solid var(--border); border-radius:999px; padding:7px 16px; font-size:13.5px;
+    color:var(--muted); cursor:pointer; user-select:none; transition:all .18s; }
+  .ntab:hover { border-color:var(--border-hi); color:var(--text); }
+  .ntab.on { color:var(--text); background:linear-gradient(135deg,rgba(255,138,61,.15),rgba(255,77,109,.15));
+    border-color:rgba(255,120,90,.45); }
+
+  main { max-width:1200px; margin:22px auto; padding:0 20px; }
+  .page { display:none; } .page.on { display:block; }
+
+  .stats { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:18px; }
+  .stat { flex:1; min-width:130px; background:var(--card); border:1px solid var(--border);
+    border-radius:14px; padding:14px 16px; }
+  .stat .v { font-family:var(--disp); font-size:26px; font-weight:700; font-variant-numeric:tabular-nums; }
+  .stat .l { color:var(--faint); font-size:12px; margin-top:2px; }
+  .stat.sh .v { color:var(--orange); } .stat.dn .v { color:var(--green); } .stat.pd .v { color:var(--accent); }
+
+  section { background:var(--card); border:1px solid var(--border); border-radius:16px;
+    padding:16px 18px; margin-bottom:16px; }
+  section h2 { font-size:14px; font-weight:600; display:flex; align-items:center; gap:8px; margin-bottom:12px; }
+  section h2 .ic { color:var(--orange); }
+  section h2 small { color:var(--faint); font-weight:400; font-size:11.5px; margin-left:auto; }
+  .row { display:flex; align-items:center; gap:10px; padding:10px 0; border-top:1px solid var(--border);
+    font-size:13px; flex-wrap:wrap; }
+  .row .hookline { flex:1; min-width:200px; color:var(--text); overflow:hidden; text-overflow:ellipsis;
+    white-space:nowrap; }
+  .row .hookline small { color:var(--faint); display:block; font-size:11px; margin-top:1px; }
+  .row .who2 { color:var(--accent); text-decoration:none; font-weight:600; font-size:12px; white-space:nowrap; }
+  .xb { font-family:var(--disp); font-weight:600; font-size:11px; color:var(--orange);
+    border:1px solid rgba(240,163,63,.4); background:rgba(240,163,63,.07); border-radius:99px;
+    padding:2px 8px; white-space:nowrap; }
+  .pill { display:inline-flex; align-items:center; gap:4px; background:var(--inset); color:var(--muted);
+    border:1px solid var(--border); border-radius:9px; padding:5.5px 10px; font-size:11.5px;
+    cursor:pointer; text-decoration:none; font-family:var(--font); transition:all .18s; white-space:nowrap; }
+  .pill .ic { width:11px; height:11px; }
+  .pill:hover { color:var(--accent); border-color:rgba(94,161,255,.5); }
+  .pill.ok:hover { color:var(--green); border-color:rgba(63,214,143,.5); }
+  .pill.bad:hover { color:var(--red); border-color:rgba(255,92,92,.5); }
+  .none { color:var(--faint); font-size:13px; padding:14px 0 6px; }
+
+  .act { display:flex; gap:9px; padding:7px 0; border-top:1px solid var(--border);
+    font-size:12.5px; color:var(--muted); }
+  .act time { color:var(--faint); font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .act b { color:var(--text); font-weight:600; }
+  .act .to { color:var(--orange); }
+
+  #radarWrap { height:calc(100vh - 150px); min-height:500px; border:1px solid var(--border);
+    border-radius:16px; overflow:hidden; }
+  #radarWrap iframe { width:100%; height:100%; border:0; }
+
+  .sop { max-width:820px; }
+  .sop h3 { font-size:15px; margin:22px 0 10px; display:flex; gap:8px; align-items:center; }
+  .sop h3 .ic { color:var(--orange); }
+  .sop ol { margin:0 0 8px 22px; color:var(--muted); font-size:13.5px; line-height:1.9; }
+  .sop ol b { color:var(--text); }
+  .sop p { color:var(--muted); font-size:13px; line-height:1.7; margin-bottom:6px; }
+  .sop table { border-collapse:collapse; font-size:13px; margin:8px 0; }
+  .sop td, .sop th { border:1px solid var(--border); padding:7px 14px; color:var(--muted); }
+  .sop th { color:var(--text); background:var(--card-hi); }
+
+  #mission { border:1px solid rgba(255,120,90,.35); border-radius:16px; padding:15px 18px;
+    margin-bottom:14px; background:linear-gradient(135deg,rgba(255,138,61,.10),rgba(255,77,109,.10)); }
+  #mission .mt { font-weight:600; font-size:14px; display:flex; gap:8px; align-items:center; }
+  #mission .mt .ic { color:var(--orange); }
+  #mission .md { color:var(--muted); font-size:12.5px; margin-top:5px; line-height:1.6; }
+  #mission .md b { color:var(--text); font-family:var(--disp); }
+  #overlay { position:fixed; inset:0; background:var(--overlay); backdrop-filter:blur(6px);
+    z-index:200; display:none; place-items:center; }
+  #overlay.show { display:grid; }
+  .obox { background:var(--card); border:1px solid var(--border-hi); border-radius:18px;
+    padding:28px 30px; width:min(92vw,380px); }
+  .obox h2 { font-family:var(--disp); font-size:18px; margin-bottom:6px; }
+  .obox p { color:var(--muted); font-size:13px; margin-bottom:16px; }
+  .obox input, .obox select { width:100%; background:var(--inset); color:var(--text);
+    border:1px solid var(--border); border-radius:10px; padding:10px 13px; font-size:14px;
+    font-family:var(--font); margin-bottom:11px; }
+  .obox input:focus, .obox select:focus { border-color:var(--accent); outline:none; }
+  .obox button { width:100%; background:linear-gradient(135deg,var(--fire1),var(--fire2));
+    color:#fff; border:0; border-radius:10px; padding:11px; font-size:14px; font-weight:600;
+    font-family:var(--font); cursor:pointer; }
+  .obox button:active { transform:scale(.98); }
+
+  #toast { position:fixed; bottom:26px; left:50%; transform:translateX(-50%) translateY(8px);
+    background:var(--card-hi); border:1px solid var(--border-hi); border-radius:11px;
+    padding:11px 20px; font-size:13px; display:none; z-index:300; opacity:0;
+    box-shadow:0 12px 32px var(--shadow); transition:opacity .2s, transform .2s; }
+  #toast.show { display:block; opacity:1; transform:translateX(-50%) translateY(0); }
+  .theme { display: inline-flex; gap: 2px; padding: 3px; background: var(--card);
+    border: 1px solid var(--border); border-radius: 10px; }
+  .theme button { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 28px;
+    border: 0; border-radius: 7px; background: transparent; color: var(--faint); cursor: pointer;
+    transition: color .18s, background .18s; }
+  .theme button:hover { color: var(--text); }
+  .theme button[aria-pressed="true"] { background: var(--card-hi); color: var(--accent);
+    box-shadow: inset 0 0 0 1px var(--border-hi); }
+  .theme .ic { width: 15px; height: 15px; }
+  @media (prefers-reduced-motion: reduce) { * { animation:none!important; transition:none!important; } }
+</style>
+</head>
+<body>
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+  <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></symbol>
+  <symbol id="i-flame" viewBox="0 0 24 24"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+  <symbol id="i-ext" viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><path d="m10 8 6 4-6 4Z"/><rect x="2" y="4" width="20" height="16" rx="3"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></symbol>
+  <symbol id="i-radar" viewBox="0 0 24 24"><path d="M19.07 4.93A10 10 0 0 0 6.99 3.34"/><path d="M4 6h.01"/><path d="M2.29 9.62A10 10 0 1 0 21.31 8.35"/><path d="M16.24 7.76A6 6 0 1 0 8.23 16.67"/><path d="M12 18h.01"/><path d="M17.99 11.66A6 6 0 0 1 15.77 16.67"/><circle cx="12" cy="12" r="2"/><path d="m13.41 10.59 5.66-5.66"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+</svg>
+<header>
+  <div class="hrow">
+    <div class="brand">
+      <div class="mark"><svg class="ic"><use href="#i-flame"/></svg></div>
+      <h1>工作台<small id="updated"></small></h1>
+    </div>
+    <div class="theme" role="group" aria-label="主题">
+      <button type="button" data-t="light" title="浅色" aria-label="浅色"><svg class="ic"><use href="#i-sun"/></svg></button>
+      <button type="button" data-t="dark" title="深色" aria-label="深色"><svg class="ic"><use href="#i-moon"/></svg></button>
+      <button type="button" data-t="system" title="跟随系统" aria-label="跟随系统"><svg class="ic"><use href="#i-monitor"/></svg></button>
+    </div>
+    <div class="me" id="meBtn" title="点击修改身份">
+      <svg class="ic"><use href="#i-user"/></svg><span id="meLabel">未登记</span>
+    </div>
+  </div>
+  <nav>
+    <div class="ntab on" data-p="work"><svg class="ic"><use href="#i-clock"/></svg>今日工作</div>
+    <div class="ntab" data-p="radar"><svg class="ic"><use href="#i-radar"/></svg>爆款雷达</div>
+    <div class="ntab" data-p="sop"><svg class="ic"><use href="#i-book"/></svg>SOP</div>
+  </nav>
+</header>
+<main>
+  <div class="page on" id="p-work">
+    <div id="mission"></div>
+    <div class="stats">
+      <div class="stat pd"><div class="v" id="stPending">–</div><div class="l">未处理(待挑选)</div></div>
+      <div class="stat sh"><div class="v" id="stShoot">–</div><div class="l">拍摄中</div></div>
+      <div class="stat dn"><div class="v" id="stDone">–</div><div class="l">已处理</div></div>
+    </div>
+    <section id="secShoot">
+      <h2><svg class="ic"><use href="#i-video"/></svg>拍摄中队列<small>做完一条,点「完成」</small></h2>
+      <div id="shootList"></div>
+    </section>
+    <section id="secPick">
+      <h2><svg class="ic"><use href="#i-flame"/></svg>本周待挑选爆款 Top 8<small>看中就点「选中拍摄」,细看去爆款雷达</small></h2>
+      <div id="pickList"></div>
+    </section>
+  </div>
+  <div class="page" id="p-radar"><div id="radarWrap"></div></div>
+  <div class="page sop" id="p-sop">
+    <section>
+      <h3><svg class="ic"><use href="#i-flame"/></svg>SOP-01 · Marketer 每周选题流程(周一,约30分钟)</h3>
+      <ol>
+        <li>打开<b>爆款雷达</b>,点快筛「<b>真爆款 ×2+</b>」+「<b>近7天</b>」</li>
+        <li>看「爆款热词」确认本周主题方向(热词越多的主题越优先)</li>
+        <li>挑 <b>3–5 条</b>适合改编的。标准:话题跟我们相关 / Hook 可复制 / 我们拍得出来</li>
+        <li>每条点「<b>Brief</b>」复制 → 发到拍摄群</li>
+        <li>把选中的卡片<b>拖到「拍摄中」</b></li>
+        <li>明显不适合的拖「跳过」,保持未处理越少越好</li>
+      </ol>
+    </section>
+    <section>
+      <h3><svg class="ic"><use href="#i-video"/></svg>SOP-02 · Content Creator 拍摄改编流程(每条 ≤1天)</h3>
+      <ol>
+        <li>打开工作台「<b>今日工作</b>」,看拍摄中队列,从最旧的开始</li>
+        <li>打开原帖看 <b>3 遍</b>:第1遍看整体 / 第2遍拆 Hook(前3秒为什么让人停下) / 第3遍记结构(几个镜头、什么节奏)</li>
+        <li><b>改编不照抄</b>:换成我们的案例、口吻、行业。保留结构,替换内容</li>
+        <li>拍摄 → 剪辑。<b>前3秒必须有钩子</b>,字幕开头即出</li>
+        <li>发布后回到工作台,该条点「<b>完成</b>」</li>
+      </ol>
+    </section>
+    <section>
+      <h3><svg class="ic"><use href="#i-book"/></svg>SOP-03 · 状态定义(团队统一语言)</h3>
+      <table>
+        <tr><th>状态</th><th>意思</th><th>谁负责改</th></tr>
+        <tr><td>未处理</td><td>还没人筛选过</td><td>Marketer 每周清理</td></tr>
+        <tr><td>拍摄中</td><td>已选中,正在改编/拍摄/剪辑</td><td>Marketer 选中时拖入</td></tr>
+        <tr><td>已处理</td><td>已发布或已完成改编</td><td>Creator 完成时点</td></tr>
+        <tr><td>跳过</td><td>不适合我们,不再考虑</td><td>任何人</td></tr>
+      </table>
+    </section>
+    <section>
+      <h3><svg class="ic"><use href="#i-radar"/></svg>SOP-04 · 看到「引流」标签的帖子怎么学</h3>
+      <p>带「引流」标的帖子,重点<b>不是内容,是漏斗</b>。记录三件事:</p>
+      <ol>
+        <li>留言<b>关键词</b>是什么?(例:留言「Start」)</li>
+        <li>送的<b>诱饵</b>是什么?(模板 / 课程 / 清单)</li>
+        <li>之后导去<b>哪里</b>?(DM 自动回复 → 链接 → 报名页)</li>
+      </ol>
+      <p>好的打法直接抄结构,用我们的 GHL / ManyChat 实现。</p>
+    </section>
+    <section>
+      <h3><svg class="ic"><use href="#i-user"/></svg>SOP-05 · 竞对名单管理(发现好账号就加进来)</h3>
+      <ol>
+        <li>打开 Supabase「<b>competitors</b>」表,加一行</li>
+        <li><b>Username</b>:贴账号名或 IG <b>主页</b>链接都行(带 ?igsh= 参数没关系;不要贴帖子链接)</li>
+        <li><b>Tracker</b>:选 IG Competitors 或 AI Competitors</li>
+        <li><b>Active</b>:打勾✅ — <b>没勾不会抓</b></li>
+        <li>每周一自动生效;停止追踪 = 取消勾,不用删行</li>
+      </ol>
+      <p>加账号的标准:跟我们领域相关 / 内容有爆款相 / 值得学。发现雷达里某账号长期没爆款,把它 Active 取消,腾出额度换新的。</p>
+    </section>
+    <section>
+      <h3><svg class="ic"><use href="#i-user"/></svg>SOP-06 · 第一次设置 & 常见问题</h3>
+      <ol>
+        <li><b>登记身份:</b>第一次打开工作台会弹「你是谁」→ 输名字、选角色。这决定你看到的任务卡和排版</li>
+        <li><b>直接改状态:</b>雷达里把卡片拖到上方分类,或用卡片下拉选。看到绿色 ✓ 就成了。<b>不需要输任何密钥</b> —— 这套系统天生只允许改状态,改不了别的数据,所以安全无需登录</li>
+      </ol>
+      <p><b>常见问题:</b></p>
+      <table>
+        <tr><th>现象</th><th>原因</th><th>解决</th></tr>
+        <tr><td>改了状态没反应 / 报错</td><td>网络断了,或页面是旧版</td><td>刷新页面(Ctrl+Shift+R)再试</td></tr>
+        <tr><td>队友改的状态我看不到</td><td>页面最多 10 分钟同步一次</td><td>刷新页面即可;自己的改动是即时的</td></tr>
+        <tr><td>网页打不开 / 数据是空的</td><td>每周自动更新那天可能还在跑</td><td>等 1 小时后再开;还不行找老板看 GitHub Actions</td></tr>
+      </table>
+      <p>状态存在云端(Supabase),换电脑、关机都不会丢,全团队实时共享。</p>
+    </section>
+  </div>
+</main>
+<div id="overlay"><div class="obox">
+  <h2>👋 你是谁?</h2>
+  <p>登记一次,方便团队知道是谁在操作。</p>
+  <input id="oName" placeholder="你的名字" maxlength="20">
+  <select id="oRole">
+    <option value="Marketer">Marketer(选题/投放)</option>
+    <option value="Content Creator">Content Creator(拍摄/剪辑)</option>
+    <option value="Boss">Boss</option>
+  </select>
+  <button id="oSave">进入工作台</button>
+</div></div>
+<div id="toast"></div>
+<script id="data" type="application/json">[{"id": "DfzHnrVkYCE", "tracker": "Iyan Yee 竞对", "competitor": "shyechean", "caption": "留言「豆奶」，我把完整的排行榜发给你 ❤️\n\n我买豆奶会先找这几个字：No Sugar Added／Unsweetened／无糖!!!\n\nLow Sugar 是少糖，还是有糖哦\n刚换无糖觉得太淡？\n先拿来泡燕麦、冲咖啡、打香蕉奶昔，喝习惯了再直接喝～\n\n一杯无糖豆奶大约 6–8g 蛋白质\n当早餐的话，再配 2 粒蛋会比较够\n\n纸盒装没开可以放常温，\n开了就放冰箱\n照包装上写的天数喝完\n\n你家冰箱放的是哪一款？留言告诉我～\n转发给那个每天都要喝豆奶的TA～～～\nFollow @shyechean，每天分享减脂小知识 ✨\n\n#豆奶 #soymilk #超市好物 #减脂 #马来西亚减脂", "transcript": "原味V-Soy 蛋白質高可是整體的熱量跟糖分也跟著高給C無糖Hm-Soy 沒有糖而且蛋白質也屬於還OK給S原味Hm-Soy 有加糖熱量大概在中間給B低糖V-Soy 低糖分蛋白質也算OK算是滿Balanced的給AMaldy Green V-Soy我知道這個是很多人的最愛它有很濃的鼓舞香不過糖分是這裡面騙高的直接給C以後都講在有加糖的豆奶裡面熱量算是騙低的給B無糖FarmFresh哇 這個是我的最愛它有淡淡的豆香味也很好喝熱量也低直接給S如果是這樣原味熱量跟糖分都會騙比較高一點給CMH Organic這個也滿好喝淡淡的都講唯一配料表也很乾淨我給SNoble原味豆奶蛋白質最高不過糖分跟熱量也跟著高所以我給C你們平時都是買哪一款呢留言豆奶我把完整的List發給你下次想看我來什麼呢我的主要還有超多的剪子拍檔快去看", "brk": "Hook类型: 痛点直击 / 超市好物测评\n结构: 亮出主题（超市豆奶怎么选） → 多款产品逐一测评打分（S/A/B/C） → 引导评论区留言获取完整清单\n为什么火: 结合高频生活场景（超市购物），用ABCD评级直观呈现，解决减脂人群喝豆奶怕胖又想补充蛋白质的选择困难。\n改编角度: 针对想减脂但不知如何挑选健康饮品的华人，拍一期“超市无糖植物奶/营养冲泡饮品红黑榜”，引出换食或巧绿健康替代方案。", "my": "每天去超市想喝杯豆奶，\n却发现随手拿的一瓶热量比饭还高？😅\n\n很多人以为只要挑低糖的，\n就能轻松控制体重。\n不过说真的，\n很多时候看包装上的字，\n还是不小心踩了糖分的雷。😂\n\n其实不是不能喝，\n是没挑对真正干净的成分。\n\n第一点，\n买的时候先看配料表。\n成分越简单越好，\n避开那些偷偷加了好多糖的牌子。\n\n第二点，\n刚开始喝无糖觉得太淡？\n别急着放弃。\n先拿来泡燕麦或者冲咖啡，\n习惯那个香味之后，\n直接喝其实很顺口。\n\n第三点，\n把豆奶当早餐的时候，\n记得再配两粒鸡蛋。\n这样蛋白质才足够，\n肚子才不会一下子就饿。\n\n不过说真的，\n想要认真调整状态，\n光靠在超市挑饮料真的不够。\n我有个29岁未婚的男生学员，\n三年胖了15kg，\n一开始也是到处找各种代餐和饮料。\n后来跟着做两个星期的换食，\n一天用两包巧绿、一包专健、两包纤语做两次，\n体重直接下降了6kg，\n内脏脂肪从7掉到4，\n连便秘都改善了。\n\n以前觉得控制体重很难，\n每天算卡路里算到头痛。\n现在懂搭配、吃对营养，\n不仅精神变好了，\n连睡眠质量都跟着提升。\n\n如果你也想开始改变，\n私信我了解健康咨询，\n我们一起找适合你的日常调理方式。\n\n有你们，真好！", "tags": "豆奶, soymilk, 超市好物, 减脂, 马来西亚减脂", "bait": true, "type": "Video", "likes": 4377, "comments": 440, "er": 15.67, "followers": 30734, "date": "2026-11-16", "url": "https://www.instagram.com/p/DfzHnrVkYCE/", "video": true, "ratio": 0, "score": 18.54, "status": "未处理", "x": 9.4}, {"id": "De_6qKtE5J5", "tracker": "Iyan Yee 竞对", "competitor": "weixiang_jess_fitness", "caption": "留言\"999\"领取【营养师三高饮食计划】\n\n高血压的人，这3种食物真的要多吃！\n\n高血压是吃出来的病，不调饮食，药只会越吃越多。\n第一，富含钾的食物（香蕉、菠菜、马铃薯）；第二，好的油（橄榄油、深海鱼、avocado）；第三，高纤维食物，特别是西芹和甜菜根。\n你平时有常吃这3种吗？留言告诉我👇\n\n#三高 #高血压 #营响 #wxnjess", "transcript": "高血壓的人有三種食物真的要多吃多吃血壓可以慢慢的穩定下來很多人覺得控制血壓就是吃藥然後吃一輩子可是講真的高血壓是吃出來的病如果你不去調理飲食的話你的腰子會越吃越多第一種食物就是富含假的食物因為我們聽人家講吃很鹹血會高這樣這些富含假的食物比如說香蕉 菠菜還有馬鈴薯等等都可以幫助我們身體把多餘的鈉跟它排出去這樣的話血壓就可以降下一點第二種就是幫助血管恢復彈性的食物好的油不是講麻辣香鍋外面炒菜的那些油而是好像恰恰愛橄欖油 生海魚阿伯卡多或者你是吞魚油都可以好的油可以幫助血管保持彈性有彈性的血管伸縮比較好血壓就不這樣高而且好的油對你的脂肪太些也是有幫助的第三種很多人不知道就是讓你的腸道健康的食物就是高纖維的比如說全骨類 蔬菜特別是西芹和甜菜羹已經有研究證實多吃這兩種蔬菜是可以直接幫助到你的血壓的這三種食物都是很容易就可以買到的也不貴趕快轉發給你身邊有高血壓的朋友學習更多高血壓應該怎麼吃下面留言999進行領取營養師三高飲食計畫", "brk": "Hook类型: 痛点直击 + 颠覆认知\n结构: 抛出痛点（吃药治标不治本） → 给出3大饮食解法（钾、好油、高纤） → 引导留资（领三高饮食计划）\n为什么火: 直击慢性病患者长期吃药的痛点，用具体且易执行的食物清单建立专业信任，并以免费资料强引导互动。\n改编角度: 针对想调理三高或肥胖的华人，以“7天换食/营养食疗”切入，教他们如何通过植物性浓缩营养排钠稳压、顺便改善体质。", "my": "三年胖了15公斤，真的不是一天两天吃出来的。\n很多人以为减脂就是要少吃，或者天天去 Gym Room 疯狂流汗。\n不过说真的，很多人用了方法不对，结果体重没掉，身体反而越来越累。\n其实调整体重，只要用对方法，连平常的饮食也可以吃得很满足。\n第一，每天补充天然大豆蛋白。\n像我平时训练前后，都会喝专健。\n补充优质的营养，对体力和耐力都有很大的帮助。\n就算运动练得很狠，肌肉恢复得还不错，隔天也没有酸痛难受。\n第二，每天进行两次换食。\n可以用两包巧绿、一包专健和两包纤语，搭配成 Package B。\n通过营养免疫浓缩食品来调理饮食。\n这样不仅肚子不会饿，还能轻松做好体重管理。\n第三，保持坚持学习的心态。\n就像我身边有些伙伴，年龄不是限制，年龄也不是问题。\n只要愿意开始调整生活习惯，慢慢就会看到改变。\n以前总是觉得减肥很难，而且很容易反弹。\n后来用了 Package B 做换食，再加上适度的运动。\n不仅体重慢慢下降，整个人的状态也变得更轻松。\n如果你也想开始改变，可以私信我了解健康咨询。\n有你们，真好！", "tags": "三高, 高血压, 营响, wxnjess", "bait": true, "type": "Video", "likes": 1555, "comments": 117, "er": 9.97, "followers": 16764, "date": "2026-10-27", "url": "https://www.instagram.com/p/De_6qKtE5J5/", "video": true, "ratio": 0, "score": 11.37, "status": "未处理", "x": 11.3}, {"id": "DgIA5ZPlCBj", "tracker": "Iyan Yee 竞对", "competitor": "weixiang_jess_fitness", "caption": "留言999进群领取【营养师三高饮食计划】\n胆固醇高，不一定是你吃太油😮\n可能是肝脏太累，血脂代谢乱掉了\n第一，吃够营养，不是吃清淡：每餐有碳水、蛋白质、脂肪和纤维\n第二，吃对油：avocado、深海鱼、橄榄油、坚果\n第三，少精致糖和酒精：teh tarik、kopi 冰、甜品，都要肝去处理\n你觉得你的胆固醇是哪一个原因？\n#三高 #胆固醇 #营响 #wxnjess", "transcript": "很多人不知道党固醇膏不一定讲说是你吃太油或者吃太多肉吃太Heavy了而是有可能你的肝脏太过累了在我们身体里面负责代谢血脂的就是肝如果你的肝脏功能差了它不可以做这样多功了这样子你的血脂代谢就会乱掉所以这就是为什么有些人党固醇膏之后就不敢吃肉不敢吃油吃得很轻荡过后党固醇不止没有下反而还更高的原理如果你自认平常不会吃到太不过分可是党固醇又很高的话一定要记得这三件事第一如果你的肝脏不健康不是要吃到很轻淡而是要吃到足够的营养如果你们还吃清汤泥粉的话你的肝脏是根本没有材料来去修复所以第一件事呢是饮食上面要均衡跟着211餐盘每一餐都有碳水有蛋白质有脂肪也有线维这个是提供给你肝脏修复的基础第二照顾肝脏吃油是没有问题的重点是你吃什么油如果你很喜欢吃Pastry很喜欢喝奶茶很喜欢喝三合一咖啡那这些很多都是反式脂肪对你的肝脏是个负担那如果你吃的油呢是Avocado是生海鱼是橄榄油炒式牛油还有堅果类那这些都是好的油都是肝脏喜欢的油第三肝脏最怕的呢就是精致的糖因为呢如果你一次过吃到很多的糖身体没有办法用完它就要去到肝脏那边process所以呢如果你每天都一直吃一直吃那你的肝脏就一直负担一直负担一些饮料比如说DedareCopyBank甜品比如说蛋糕或者一些很甜的巧克力饼干这些都要避免最后一个呢就是酒酒精的能量你的身体用不到也是会直接去到肝脏那边让你的肝去处理所以人家才会讲喝酒上肝喝酒会有脂肪肝就是这样子来的学习更多关于调理胆固醇的知识下面留言999净群领取营养师三高饮食计划", "brk": "Hook类型: 痛点直击/反常识\n结构: 破除迷思（胆固醇高未必因吃油） → 揭秘根本原因（肝脏累代谢乱） → 给出3招解决方案与行动号召\n为什么火: 颠覆了吃清淡降胆固醇的传统认知，直击三高人群盲目节食却无效的痛点，专业度高且有落地动作。\n改编角度: 结合华人爱喝奶茶和三合一咖啡的饮食习惯，用巧绿等营养食疗切入，教大家如何通过换食给肝脏减负、调理血脂。", "my": "很多人不知道，想把身体状态调整好，不一定只要吃得很清淡，而是有可能你的身体真的很累了。\n\n在我们日常生活中，如果天天觉得很喘、很累，或者常常觉得精神不够，可能跟我们的饮食习惯有关系。\n\n不过说真的，很多人一想要调整，就立刻什么都不敢吃，结果试了很久，体力还是没有变好。\n\n如果你自认平常都有在注意，但身体还是常常觉得卡卡的，一定要记得这三件事。\n\n第一，调整状态不是要吃得很清淡，而是要吃到足够的营养。\n\n如果每天只吃一点点东西，身体根本没有足够的材料来修复。\n\n饮食上面要均衡，比如跟着简单的方法，每一餐都有碳水、蛋白质、脂肪和纤维，这个是提供给身体修复的基础。\n\n平时训练前后，补充天然完整的优质大豆蛋白，专健。\n\n我觉得这段时间的坚持，加上营养的补充，对自己的体力和耐力都有很大的帮助。\n\n第二，想要补充营养，吃东西是没有问题的，重点是你吃什么。\n\n如果你很喜欢吃甜点、喝奶茶，或者吃很多加工食品，这些对身体是个负担。\n\n那你选择的食物呢，如果是天然的植物、好的油脂还有坚果类，这些都是身体喜欢的营养。\n\n第三，身体最怕的就是太复杂的加工食品和过多的糖分。\n\n如果每天都一直吃这些东西，身体就要花很多时间去处理。\n\n那些很甜的饮料、蛋糕或者饼干，这些最好都要稍微注意一下。\n\n还好啦，只要懂得选择对的食物，身体慢慢就会给你很好的反馈。\n\n记得，不挑战一下自己，都不知道自己的极限在哪儿。\n\n嘴巴喊累，下次还是会乖乖去调整。\n\n想了解更多关于日常营养补充的知识，可以私信我聊聊。", "tags": "三高, 胆固醇, 营响, wxnjess", "bait": true, "type": "Video", "likes": 1092, "comments": 160, "er": 7.47, "followers": 16764, "date": "2026-11-24", "url": "https://www.instagram.com/p/DgIA5ZPlCBj/", "video": true, "ratio": 0, "score": 9.38, "status": "未处理", "x": 9.3}, {"id": "DgC-x5ZG1nz", "tracker": "Iyan Yee 竞对", "competitor": "shyechean", "caption": "留言「酱料」，完整清单直接发到你私讯 ❤️\n\n酱料最容易不知不觉吃多!!!\n一汤匙一汤匙加下去，加完都忘了放了几汤匙 🤣\n\n沙拉酱换成蘸的，不要整碗淋\n想吃辣的话，Nando's 跟蒜蓉辣椒酱热量都很低\n酱油、蚝油热量低，钠比较高，炒菜少放一点\n\n你家冰箱放最多的是哪一瓶？\nFollow @shyechean，主页还有更多减脂知识，也可以看我减脂全过程 ✨\n\n#减脂 #减肥 #酱料 #超市好物 #马来西亚", "transcript": "芝麻醬 哇 這個很多人拿來做菜的可是其實它的一堂匙辣就要60三卡差不多是番茄醬的四倍我放一點點就好啦 給C蒜蓉辣椒醬 其實這個類一堂匙才17卡喔熱量很低 我給STousen Island醬這個一堂匙就要59卡給C喔Legum的蠔油其實這個類一堂匙喔才17卡左右喔只是那含量會偏高一點點炒菜少放一點就好啦給ANando Perry Perry醬哇 這個完全是剪子一堂匙類才7卡幾乎是零糖給S泰式甜辣醬這個一堂匙喔糖分就差不多要10g差不多是番茄醬的三倍給C甜醬油一堂匙類差不多13卡是醬油的兩倍多給B偶爾40秒問題辣醬油一堂匙類才14卡那含量類是全甜的一半放少少還是OK的給A你們平時吃飯都是放哪一種醬料原醬料我把完整的LIFT發給你下次想看我Rain什麼呢我的主業還有超多的堅持好物更堅持香飽快去看", "brk": "Hook类型: 痛点直击+认知颠覆\n结构: 痛点引入 → 常见酱料热量测评(ABC分级) → 评论区留关键词引导私信\n为什么火: 戳中减脂期“以为吃得健康却悄悄长胖”的痛点，用具象对比和评级提供实用干货\n改编角度: 拍一期马来西亚华人常吃的“茶室/煮炒酱料红黑榜”，顺势带出7天换食帮你重置饮食习惯", "my": "冰箱里的酱料\n其实很容易不知不觉吃多\n一汤匙一汤匙加下去\n加完都忘了自己放了多少\n沙拉酱一汤匙下去\n热量其实很高\n很多人以为减脂\n就完全不能沾酱吃\n觉得只能吃白水煮青菜\n其实不是\n关键是没有选对酱料\n分享三个平常做饭\n可以搭配的日常选择\n第一种\n可以挑蒜蓉辣椒酱\n一汤匙热量其实很低\n平常吃的时候沾一点\n味道很好\n又不会有太大负担\n第二种\n可以选像 Legum 的蚝油\n一汤匙热量其实不高\n不过钠含量会偏高一点点\n平常炒菜的时候\n少放一点就好啦\n第三种\n可以看看像 Nando's 的酱料\n一汤匙热量很低\n几乎没有什么糖分\n平常拌饭或者沾着吃\n都是可以的\n以前我每次减脂的时候\n也总是觉得这也不能吃\n那也不能沾\n搞得吃饭一点乐趣都没有\n吃得整个人很不开心\n后来懂得了调整饮食\n学会看这些营养细节\n找到适合自己的方式\n不仅吃得开心\n身体也没有那么大负担\n你想看看完整的酱料清单吗\n可以在下面留言\n或者直接私信我\n我把它发给你\n有你们，真好", "tags": "减脂, 减肥, 酱料, 超市好物, 马来西亚", "bait": true, "type": "Video", "likes": 1043, "comments": 123, "er": 3.79, "followers": 30734, "date": "2026-11-22", "url": "https://www.instagram.com/p/DgC-x5ZG1nz/", "video": true, "ratio": 0, "score": 4.59, "status": "未处理", "x": 2.3}, {"id": "Df1kMdgk465", "tracker": "Iyan Yee 竞对", "competitor": "shyechean", "caption": "留言「ZUS」，我把完整排行榜发给你 ❤️\n☕ ZUS Coffee 减脂排行榜，你常点的那杯排第几？Americano、CEO Latté、Cappuccino…\nAmericano 一杯才 21 大卡，Double Chocolate Chip Frappé 一杯 530 大卡，比一个汉堡还高。\n抹茶听起来健康，做成 Frappé 糖分一样很高哦，真的要喝就尽量不要奶油。\nFollow @shyechean，每天分享减脂小知识 ✨\n#减脂 #减肥 #zuscoffee #马来西亚咖啡 #减脂饮料", "transcript": "Amecano才21大卡,剪子最有限,直接給SCafe Mocha和Offinian Jogger都是屬於巧克力C的,糖分都很高,給CCio Latte,熱量屬於中等,給ANut Pistachio Latte,糖分跟脂肪含量都很高,直接給CSpanish Latte,熱量超過300以上了,給C抹茶Fat,這個糖分很高喔,不要給抹茶配料,給C如果真的要喝,儘量避免喝奶油的Cabuccino,熱量大概在200多,屬於還可以給AValver Cream Latte,熱量比其他的,屬於還可以在中等,偶爾喝就好,給BDouble Chocolate Chip Frap,這個比一個漢堡的熱量跟糖分都來的更高,給CCoconut Latte,椰奶類其實是屬於脂肪含量很高的奶,給BDouble Espresso,屬於裡面熱量比較低了,給S留言,Jose,我把完整的熱量清單發給你,下次想看我拍什麼呢?", "brk": "Hook类型: 痛点直击（大众日常饮食误区）\n结构: 抛出诱饵与排行榜 → 逐一点评热量雷区与安全选项 → 引导留言领资料\n为什么火: 紧扣高频消费的咖啡品牌，用具体热量数据打破认知，评论区互动率极高\n改编角度: 改编为大马人常喝的Mamak档或奶茶热量榜，顺势引出用换食轻松管理体重与内脏脂肪的方法", "my": "", "tags": "减脂, 减肥, zuscoffee, 马来西亚咖啡, 减脂饮料", "bait": true, "type": "Video", "likes": 885, "comments": 170, "er": 3.43, "followers": 30734, "date": "2026-11-17", "url": "https://www.instagram.com/p/Df1kMdgk465/", "video": true, "ratio": 0, "score": 4.54, "status": "未处理", "x": 2.3}, {"id": "DfrX8NZFTt5", "tracker": "Iyan Yee 竞对", "competitor": "shyechean", "caption": "留言「Mamak」，我把完整的 Mamak 减脂清单发给你 ❤️\n\nThosai 叫 kosong 就好\n咖喱、dhal 分开，另外装\n蘸着吃，热量就不会超标啦～\n\nCapati 每家大小差很多\n有些店一片快 100g，热量就跟一片 roti canai 差不多了\n看到很大片的，可以两个人分 🤭\n\nAyam tandoori 配一片 thosai 或 capati\n一个出蛋白质，一个出碳水，一餐就比较完整\n鸡皮撕掉，一块大概再少 25 kcal!!!\n\n真的很想吃 roti canai 的那天\n叫 1 片就好，汁另外放，不要 banjir 哈哈哈 ❤️\n\nPART 2 会有更多 Mamak 食物和饮料～\n你去 Mamak 都配什么喝？留言告诉我～\n转发给那个每天宵夜都去 Mamak 的TA～～～\n\nFollow @shyechean，PART 2 出来第一时间看到 ✨\n\n#mamak #减脂 #减肥 #减脂外食 #马来西亚美食", "transcript": "Mama 简直排行榜Roti 炸奶全部都是碳水而且油脂含量很高OK CRoti 的囉 有不錯的蛋白質但是還是屬於高油脂所以我給B那C Goring 通常是放很多油去炒的而且也沒有什麼蛋白質OK CDosé 比起炸奶有熱量低很多是很不錯的選擇OK SMegi Goring油脂跟碳水的熱量炸蛋CJabati 跟 Dosé 一樣脂肪含量低一點算是在這邊很不錯的選擇OK SI am TandooriD脂肪蛋白質含量也很高OK SNan碳水高吃的時候盡量避免放太多醬料啦給BRoti Blanda牛油煉辣搞了整體的脂肪更熱量OK C留言慢慢我把完整的Lips 發給你下次想看我再用什麼呢", "brk": "Hook类型: 痛点直击+本地共鸣\n结构: 痛点共鸣（Mamak高热量陷阱） → 评分干货（逐个食物分析） → 引导互动留资（留言发清单）\n为什么火: 精准切中马来西亚人戒不掉Mamak又想减肥的痛点，用ABC等级直观对比，评论区互动率极高\n改编角度: 针对想减脂又常外食的华人，主推7天换食配套前期的轻断食调整，教外食族如何聪明吃并搭配巧绿控制热量", "my": "想在外面吃得轻盈一点\n却总觉得每次点餐都在碰运气吗\n不过说真的\n很多人以为只要避开油炸的食物\n体重就不会悄悄找上门\n其实不是\n真正让人卡在原地的\n往往是没有注意到隐藏的油脂跟碳水\n这里分享三个平时调整饮食的小方法\n第一点\n看懂外食的搭配\n比如吃的时候把酱料分开装\n蘸着吃\n热量就不会一下子超标啦\n平时训练前后\n我都会补充天然完整的优质大豆蛋白专健\n我觉得这段时间的坚持训练\n加上营养的补充\n对自己的体力和耐力都有很大的帮助\n第二点\n注意份量跟细节\n如果分量比较大\n可以跟身边人分着吃\n不用全部一个人吃完\n吃得刚刚好\n身体负担也会少一点\n平时训练前后\n我都会补充天然完整的优质大豆蛋白专健\n我觉得这段时间的坚持训练\n加上营养的补充\n对自己的体力和耐力都有很大的帮助\n第三点\n学会巧妙选择\n选择蛋白质跟碳水搭配更均匀的组合\n让每一餐都吃得满足又安心\n平时训练前后\n我都会补充天然完整的优质大豆蛋白专健\n我觉得这段时间的坚持训练\n加上营养的补充\n对自己的体力和耐力都有很大的帮助\n以前的我\n每次看着菜单总是不知道该怎么选\n常常担心吃完又有罪恶感\n后来懂得了这些小细节\n加上每天坚持补充需要的营养\n整个状态真的轻松了很多\n嘴巴喊累\n下次还是会乖乖去报到\n想了解更多适合自己的日常调整方式吗\n直接发信息来聊聊吧", "tags": "mamak, 减脂, 减肥, 减脂外食, 马来西亚美食", "bait": true, "type": "Video", "likes": 853, "comments": 121, "er": 3.17, "followers": 30734, "date": "2026-11-13", "url": "https://www.instagram.com/p/DfrX8NZFTt5/", "video": true, "ratio": 0, "score": 3.96, "status": "未处理", "x": 2.0}, {"id": "DgM9UbtRcZ2", "tracker": "Iyan Yee 竞对", "competitor": "shyechean", "caption": "留言「燕麦奶」，list 我 dm 发你 ❤️\n\n燕麦奶一杯（250ml）蛋白质只有 1.5–4g，\n牛奶一杯大概 8–9g\n想补蛋白质的话，要另外配鸡蛋、豆腐或鸡肉哦\n\n你们通常都买哪一款燕麦奶？\nFollow @shyechean，每天分享减脂小知识 ✨\n\n#燕麦奶 #oatmilk #减脂 #oatside #oatly", "transcript": "Outside原味 一杯就163雖然不低 但白質也不是很高給比 Oerher還是OK的L Pro無糖燕麥奶 屬於比較低卡而且又完全沒有糖分直接去SThumbFresh屬於裡面比較高蛋白的糖分也比較低的選擇在我這邊可以給到A注意份量就OK啦Outside Drop It 哇 這個很好喝可是一杯就差不多要200卡糖分也偏高 所以直接去CObedient原味這個很多咖啡店來沖咖啡糖分大概6g左右給Asouled無糖一杯才116卡屬於裡面比較好的選擇直接去SOatley Barista哇 這個一杯糖就有10g左右給B可是 Oerher OK啦L Pro原味一杯才163卡落量比較低這是糖的比例呢有8g不稅給A你們通常都買哪一款燕麥奶咧你們要燕麥奶我把完整的List發給你下次想看我Rank什麼呢", "brk": "Hook类型: 痛点直击与认知颠覆\n结构: 抛出大众常喝的燕麦奶热量陷阱 → 逐一横向评测市面主流品牌优劣 → 引导评论区留言获取完整清单\n为什么火: 切中减脂期人群对“健康代餐饮品”的盲目迷信，用直观测评打破信息差并提供极低门槛的互动钩子\n改编角度: 结合7天换食与健康咨询，拍一条“你以为在健康减脂其实在疯狂长胖的代餐陷阱，顺便送你低卡调理清单”", "my": "三年胖了 15kg 的男生，每天都很想认真减脂，不过说真的，真的有那么难吗？😅\n很多人以为减脂就要天天挨饿，或者一定要花大钱去买一堆复杂的代餐，不过说真的，其实不是这样的。\n今天来聊聊大家常吃的燕麦奶，到底怎么选才比较好。\n第一款，常看到的外面卖的原味燕麦奶，一杯热量其实不低，蛋白质也不是很高，如果真的要选，平时喝的时候就要注意分量，偶尔喝一下还好啦。😂\n第二款，无糖燕麦奶，这一类的选择属于比较低卡，而且完全没有糖分，对于想要控制热量的人来说，算是一个比较好的选择，可以放心地去喝。💗\n第三款，某些高蛋白或者成分比较单纯的选择，蛋白质稍微高一点，糖分也比较低，在日常的营养补充里面，算是不错的搭配。😆\n不过说真的，光是看饮料其实还不够，有个 29 岁、未婚的男生，三年胖了 15kg，本来想要减重和调理身体。\n他做了两个星期的换食，每天需要用到巧绿、专健和纤语，完成两次换食。\n体重下降了 6kg，内脏脂肪从指数 7 下降到 4，睡眠质量好了，便秘也改善了。💗\n以前想减脂总是没有方向，每次买东西都很纠结，不知道自己选得对不对。\n跟着方法调整以后，不仅身体感觉轻盈了很多，连生活作息也变得更规律。\n如果你也想了解适合自己的营养调理方法，可以直接私信我，我们一起来看看怎么开始。😆\n有你们，真好！💕", "tags": "燕麦奶, oatmilk, 减脂, oatside, oatly", "bait": true, "type": "Video", "likes": 774, "comments": 119, "er": 2.91, "followers": 30734, "date": "2026-11-26", "url": "https://www.instagram.com/p/DgM9UbtRcZ2/", "video": true, "ratio": 0, "score": 3.68, "status": "未处理", "x": 1.9}, {"id": "Df1yGqrIF2Z", "tracker": "Iyan Yee 竞对", "competitor": "shyechean", "caption": "留言「Yoghurt」，我把list发给你 ❤️\n\n包装上的「糖」，也包括牛奶本身的乳糖\n原味 Greek 每 100g 大概就有 3–6g\n口味款多出来的，大部分就是加进去的糖和果酱 ～ \n\neg Sunglo 芒果一杯 135g，整杯吃完糖差不多 27g\n大概是 6–7 茶匙糖!!!\n\n想吃芒果味、草莓味，可以买原味 Greek\n自己切几块新鲜草莓或芒果放上去～也很不错哦！哈哈哈\n\n转发给那个每天都要一杯酸奶的TA～～～\nFollow @shyechean，每天分享减脂小知识 ✨\n\n#减脂 #酸奶 #希腊酸奶 #超市好物 #yoghurt", "transcript": "Crobbani Manila 蛋白質不錯但是裡面有加到蒸抽劑 我給ASanguo Mango 一小杯就有這麼高的糖分給CMango Chobani 糖分低一點 蛋白質也不錯給A 草莓Farm Fresh 蛋白質很少 糖分滿高給CLectail Chomei 糖分偏高喔 我給CCrobbani Chomei 糖分比芒果的那款再高一點 所以我給BAnnie Mango 蛋白質不同 糖分偏高 我給CFarm Fresh Berry 熱量偏高 蛋白質也比較不同 我給BLectail Tohzi Chomei看起來好像很低卡對不對 可是蛋白質少 糖分也不低所以我給C留言要good 我把完整的list發給你下次講看我Rank什麼呢主頁還有超多的堅持螃蟆吧 快去看吧", "brk": "Hook类型: 痛点直击与认知颠覆\n结构: 痛点引入 → 盘点测评(给等级) → 引导评论索取完整清单\n为什么火: 揭秘超市减脂酸奶的含糖陷阱，用打分机制引发好奇与互动\n改编角度: 拍摄马来西亚超市常见的代餐或健康食品，切入7天换食原理，教粉丝避开隐形糖分并推荐巧绿代餐。", "my": "看包装上的糖分，真的要特别小心！😅\n很多人减脂时天天喝调味酸奶，以为很健康。\n结果蛋白质没吃够，糖分却吃了一大堆进肚子。\n不过说真的，这也不能完全怪我们。\n超市里酸奶的牌子那么多，包装上的字又小又密。\n今天就来分享三个看懂酸奶的小方法，帮大家避开隐藏的糖分陷阱。\n第一，先看营养标签上的成分表。\n排在越前面的成分含量越多。\n如果糖或者果酱排在很前面，就要多注意。\n第二，留意每百克的糖分含量。\n原味酸奶本身就有乳糖。\n如果每百克的糖分很高，通常是额外加了糖。\n第三，选对口味真的很重要。\n想吃水果味的话，可以买原味希腊酸奶。\n自己切几块新鲜水果放上去，吃起来更安心。\n我有个学员，以前天天喝各种口味的酸奶，体重一直降不下来。\n后来学会看成分，调整了每天的选择。\n两个星期下来，不仅身体觉得比较轻松，也没有那种负担感了。\n以前去超市只会看包装漂亮就买，常常踩雷。\n现在学会看里面到底装了什么，买东西清清楚楚的。\n如果你也想了解更多减脂期的小知识，可以私信我。\n有你们，真好！", "tags": "减脂, 酸奶, 希腊酸奶, 超市好物, yoghurt", "bait": true, "type": "Video", "likes": 448, "comments": 169, "er": 2.01, "followers": 30734, "date": "2026-11-17", "url": "https://www.instagram.com/p/Df1yGqrIF2Z/", "video": true, "ratio": 0, "score": 3.11, "status": "未处理", "x": 1.6}, {"id": "DfR8L3JDJWe", "tracker": "Iyan Yee 竞对", "competitor": "weixiang_jess_fitness", "caption": "留言\"999\"领取【营养师三高饮食计划】\n\n胆固醇高不用怕！先看懂这4个指标\n\n很多人验到胆固醇高，就拼命吃清淡，3个月后再验一点都没降。\n其实要看整体：TG 三酸甘油脂、HDL 好胆固醇、LDL 坏胆固醇，还有很多人忽略的——血糖。\n你上次验血，哪一个指标最高？留言告诉我👇\n\n#三高 #胆固醇 #营响 #wxnjess", "transcript": "膽固醇膏不用怕很多人是不是氣焰血看到全部處置就開始很怕然後回氣就吃清單少油少鹽可是到最後才發現蛋白質吃得很少然後吃了很多的碳水三個月後再回氣焰血發現到一點都沒有降下來其實你的腫膽固醇膏你要看整體有四個指標第一個是酸酸甘油脂提劇第二個是HDL俗稱好了膽固醇第三個是LDL俗稱壞的膽固醇還有第四個很多人忽略的就是血糖如果你同時有高血糖的問題你的身體一直在發炎會導致到你的血管的內膜受損想像一下你各到手好了過是凹出不平所以你血管裡面也是這樣所以當那個膽固醇在運輸的過程中它就很容易卡在那邊所以有些人他們驗到膽固醇膏它就其實膽固醇要所以膽固醇就真的下癢了可是平常它的飲食又不照顧說每天血糖波動還是上下很大然後吃的熱量也很高身體的酸酸甘油脂還是很高也就是說你血裡面的油還是很多這樣的情況下你的血管主塞的機會還是很高的因為血糖還是每天在波動然後血裡面的油還是很多所以當你驗到膽固醇很高的時候吃藥是一定要的可是同時也要學會怎麼樣通過飲食和營養去調理不要只是靠吃藥然後有點氣外面還是亂亂吃想知道膽固醇膏飲食怎麼吃下面留言999進群領取營養師三高飲食計畫", "brk": "Hook类型: 痛点直击（颠覆认知：胆固醇高光吃清淡没用）\n结构: 戳中盲点（光吃清淡没降） → 抛出核心逻辑（要看4大指标+血糖关联） → 行动呼唤（留言领计划）\n为什么火: 用“清淡饮食不管用”的反常识打破焦虑，并用血管受伤的比喻让复杂医学知识秒懂。\n改编角度: 结合7天换食与三高代谢问题，针对高血脂/内脏脂肪高人群，强调调理身体从控糖和营养下手。", "my": "三年胖了15kg不用怕\n很多人验到体重上升\n就开始拼命节食少吃\n可是到最后才发现\n蛋白质吃得不够\n反而吃了很多的碳水\n几个星期后再上秤\n发现体重一点都没有降下来\n不过说真的\n想要调理好身体\n其实要看整体的身体状况\n而不是只看单一的数字\n很多时候是因为生活作息改变了\n或者是营养没有补充到位\n导致身体的代谢变慢了\n想象一下\n就像手机没有充满电\n用起来总是卡卡的\n身体也是这样\n当日常的营养跟不上时\n整个人就会觉得特别容易累\n有些人他们看到体重增加\n就盲目地跟着别人节食\n可是平常的饮食又不注意\n每天的碳水化合物还是摄入很高\n吃的热量也很高\n身体的负担还是很大\n这样的情况下\n想要轻松瘦下来真的很难\n因为营养还是每天没有补对\n身体的代谢还是没有被激活\n当你要开始调理身体的时候\n方法一定要找对\n不要只是盲目地挨饿\n每天给自己一点耐心\n第一步先调整每天的饮食结构\n把蛋白质和优质的营养补足\n给身体足够的能量去运转\n第二步搭配适当的营养补充\n比如每天补充天然完整的优质大豆蛋白专健\n我觉得这段时间的坚持\n对自己的体力和耐力都有很大的帮助\n第三步保持规律的作息和适度运动\n不挑战一下自己\n都不知道自己的极限在哪儿\n有个29岁未婚男生\n三年胖了15kg\n想要减重和调理身体\n做了两个星期的换食\n体重下降了6kg\n内脏脂肪从指数7下降到4\n睡眠质量好了\n便秘也改善了\n以前觉得减肥就是要挨饿\n整个人每天都觉得很累\n卡在原地不知道该怎么办\n用对方法以后\n不仅体态变好了\n连精神状态也变得很轻松\n嘴巴喊累，下次还是会乖乖去报到！\n想了解适合自己的营养调理方式\n可以在下面私信我\n我们一起来聊聊怎么开始调整\n有你们，真好！", "tags": "三高, 胆固醇, 营响, wxnjess", "bait": true, "type": "Video", "likes": 111, "comments": 94, "er": 1.22, "followers": 16764, "date": "2026-11-03", "url": "https://www.instagram.com/p/DfR8L3JDJWe/", "video": true, "ratio": 0, "score": 2.34, "status": "未处理", "x": 2.3}, {"id": "DgkVqBAiQfd", "tracker": "Iyan Yee 竞对", "competitor": "weixiang_jess_fitness", "caption": "减肥晚上9点多去99 Speedmart，可以买什么宵夜？😋\n留言list进群领取【减脂 Shopping List】\n你宵夜最常买什么？\n#99speedmart #减肥 #减脂 #增肌减脂 #营响 #wxnjess #我老婆是营养师", "transcript": "减肥的松黄晚上9点多去到99要买什么来当小夜吃先讲不要买的第一个组合就是啤酒配薯片最小包的薯片配上最小罐的啤酒加起来只要超过400卡第二个就是买LOTAN饼干现在买的都出一条一条的嘛一小条买LOTAN加上这个两小包一包是三片的薯大饼还没有包就已经差不多要400卡了这样子不如吃美金面皮这样有什么可以买呢第一个就是这个无糖豆奶回去喝一个250ml75卡Protin有6.3g这样如果你要保一点的话可以买Yogurt记得要买原味的吃200g大概是100卡Protin有8g然后如果你加一些蓝莓或是比较小的苹果的话可以搭配这来吃这样如果你只是嘴巴痒其实你没有要吃饱你可以买这个是一包42卡surprise的是Protin也有3.2g的然后如果你想要吃一包热热的有汤的喝了很有满足感的你就要买这个妈妈清汤口条你猜到我卡177卡你吃两包才等你那个买LOTAN饼干你知道吗所以你可以加一些鸡蛋不过你的卡路里也有还有瓜达啦所以看完之后是不是觉得其实剪子也有蛮多选择可以吃的那如果你现在在减肥但是又不懂可以吃什么的话我准备了一个超市剪子清单下面留言list进去领取", "brk": "Hook类型: 痛点直击 + 本地生活场景\n结构: 禁忌食物红黑榜 → 超市好物推荐 → 引导私信留资\n为什么火: 结合马来西亚本地99 Speedmart场景，直击减肥党深夜想吃宵夜又怕胖的痛点\n改编角度: 针对3年胖15kg想减重的上班族，拍去99买“7天换食”前后可搭配的低卡好物或代餐替代品", "my": "晚上9点多肚子饿的时候，\n很多人都会纠结到底能不能吃宵夜。\n不过说真的，\n很多人以为减肥就一定要挨饿，\n或者什么都不敢吃。\n其实不是，\n只要选对东西，\n晚上吃东西也没有那么可怕。\n今天跟大家分享3个可以放心吃的小撇步。\n第一个，\n选择比较清爽的无糖豆奶，\n250ml只有75卡，\n还有6.3g的蛋白质。\n我觉得这样喝下去很舒服，\n又不会给身体太大的负担。\n第二个，\n可以买原味的Yogurt，\n吃200g大概是100卡，\n蛋白质也有8g。\n如果想要口感更丰富一点，\n还可以加一些蓝莓一起吃。\n平时训练前后，\n我也很注重营养的补充，\n觉得选对食物对体力真的很有帮助。\n第三个，\n如果只是嘴巴觉得有点馋，\n可以找一些热量比较低的小零食，\n一包只有42卡，\n蛋白质也有3.2g。\n嘴巴喊累，\n但只要懂得怎么选择，\n其实还是可以吃得很开心。\n以前我也会为了控制体重而不敢吃东西，\n结果搞到自己很不舒服，\n还常常觉得很累。\n现在懂得了怎么搭配，\n整个人的状态感觉好很多。\n如果你现在也常在晚上觉得肚子饿，\n但又不知道可以吃什么，\n可以私信我了解看看。\n有你们，真好！", "tags": "99speedmart, 减肥, 减脂, 增肌减脂, 营响, wxnjess, 我老婆是营养师", "bait": true, "type": "Video", "likes": 198, "comments": 50, "er": 1.48, "followers": 16764, "date": "2026-12-05", "url": "https://www.instagram.com/p/DgkVqBAiQfd/", "video": true, "ratio": 0, "score": 2.08, "status": "未处理", "x": 2.1}, {"id": "DfozTUVjAqi", "tracker": "Iyan Yee 竞对", "competitor": "shyechean", "caption": "留言「888」，我把 54321 清单＋30 天懒人包一起发给你 ❤️\n\n5 种菜为什么要挑「放得久、可以生吃、很快熟」的？\n因为一个星期的菜，不是买回来就会马上煮 🤣\n胡萝卜这种放得比较久，留到周末再煮\n菠菜这种叶菜先吃，买回来 2–3 天内煮掉\n小番茄、甜椒洗一洗就能直接吃\n懒得开火的那天，也还有菜可以吃!!!\n\n蛋白质我买了 4 种不同来源：\n希腊酸奶早上配燕麦\n嫩豆腐和虾仁煮汤很快\n\n牛肉片晚上回家一下就炒好\n虾仁一次买一包放冷冻，慢慢用～\n碳水我会挑不太用煮的，因为累的时候最容易叫外卖 🥲\n即食玉米撕开就能吃，燕麦用热水泡一下就好\n\n你们去超市第一样会拿什么？留言告诉我～\n\n✧ 关注 @shyechean，主页还有超多超市减脂好物分享\n\n#减脂 #超市好物 #减肥 #减脂餐 #超市", "transcript": "全紫仁氣潮是照這個5 4 3 2 1的公式買就對了五種菜放得久的可以生吃的很快煮熟的有顏色的還有澱粉類的四種蛋白質 奶類 豆類 海鮮 還有肉三種水果選三種不一樣的顏色兩種不太用煮的碳水 比如玉米 醃麥最後一樣你自己真的想吃的零食好像米啊 雞蛋啊 調味料這些家裡常有的就不算在裡面啊留言888 我把這張清單發給你", "brk": "Hook类型: 痛点直击/懒人省时\n结构: 痛点引入（下班懒得煮易叫外卖） → 54321公式拆解（菜、蛋白质、水果、碳水、零食） → 评论区留暗号引导互动\n为什么火: 用数字公式降低减脂门槛，精准解决上班族“不知买什么、懒得煮”的痛点\n改编角度: 结合7天换食与巧绿，推出“懒人减脂不用想菜单，54321结合换食两周瘦6kg”的懒人方案", "my": "三年胖了 15kg 的男生，每天看著肚子發愁，真的特別無奈。🤣\n\n很多朋友想調理身體，第一反應就是覺得要天天吃水煮菜，或者花大錢買一堆看不懂的保健品。\n\n不過說真的，其實不是這樣，真正的原因是日常飲食一直沒有搭配好。\n\n今天分享三個很實用的方法，幫你吃得輕鬆又沒有負擔。\n\n第一個方法，準備一盒專健和兩盒巧綠。\n\n早上起來用這些天然完整的營養做補充，幫助身體做好準備。\n\n第二個方法，挑選放得久、可以生吃、很快煮熟的蔬菜。\n\n買回來的蔬菜不用馬上一口氣煮完，胡蘿蔔放比較久留到周末，菠菜前兩天先吃掉，小番茄洗一洗直接吃，就算懶得開火也沒問題。\n\n第三個方法，準備好不需要花時間煮的碳水化合物。\n\n像是即食玉米撕開就能吃，燕麥用熱水泡一下就好，這樣累的時候就不會想去叫外賣。\n\n【剪辑:这里放案例画面】\n\n有一位 29 歲的男生，未婚，三年胖了 15kg，本來想要減重和調理身體。\n\n做了兩個星期的換食，體重下降了 6kg，內臟脂肪從指數 7 下降到 4，睡眠質量好了，便秘也改善了。\n\n以前總覺得減重和調理身體很麻煩，常常堅持不到幾天就放棄。\n\n現在用對了營養免疫濃縮食品和營養食疗，每天這樣吃特別輕鬆，身體的變化自己最清楚。\n\n如果你也想開始了解健康諮詢，可以在主頁找到聯繫方式，我們聊聊看。\n\n還好啦……只是有點喘！😂", "tags": "减脂, 超市好物, 减肥, 减脂餐, 超市", "bait": true, "type": "Video", "likes": 205, "comments": 144, "er": 1.14, "followers": 30734, "date": "2026-11-12", "url": "https://www.instagram.com/p/DfozTUVjAqi/", "video": true, "ratio": 0, "score": 2.07, "status": "未处理", "x": 1.1}, {"id": "DfpHWIDjK3K", "tracker": "Iyan Yee 竞对", "competitor": "weixiang_jess_fitness", "caption": "留言【蛋白】进群领取【蛋白质食物排行榜（马来西亚）】\n吃 protein 会越吃越肥？可能你吃的是高卡蛋白质😮\n第一，高卡：炸鸡、猪脚、五花肉、咕噜肉、咖喱羊肉、午餐肉、半肥瘦叉烧、Marmite 鸡\n第二，中低卡：tempeh、鸡蛋、三文鱼、豆腐、毛豆、yogurt、牛奶，适量吃就好，像鸡蛋一天 2 个\n第三，低卡：鸡蛋白、无糖低脂 Greek yogurt、tuna in water、sotong、虾肉、鸡胸肉、猪瘦肉，减肥时最适合\n你最常吃哪一种蛋白质？\n#减肥 #减脂 #增肌减脂 #营响 #wxnjess #我老婆是营养师", "transcript": "一分鐘了解所有蛋白質炸雞高卡蛋白質豬腳高卡蛋白質五花肉高卡蛋白質葫蘆油高卡蛋白質咖哩羊肉高卡蛋白質虎腸肉高卡蛋白質半肥瘦叉燒高卡蛋白質馬蜜雞高卡蛋白質蛋白中低卡蛋白質雞蛋中低卡蛋白質三文魚中低卡蛋白質豆腐中低卡蛋白質毛豆中低卡蛋白質有個中低卡蛋白質牛奶中低卡蛋白質雞蛋白低卡蛋白質葡萄低質骨油低卡蛋白質獨拿 in water低卡蛋白質鎖洞低卡蛋白質蝦肉低卡蛋白質雞胸肉低卡蛋白質豬瘦肉低卡蛋白質低卡蛋白質食物卡路里滴適合減肥的手持中低卡蛋白質的食物除了蛋白質之外它也是有碳水也是有脂肪卡路里稍微搞一點適量吃就好比如說雞蛋一天吃兩個是一個好的蛋白質來源可是如果你一天吃五個六個卡路里可能會太多那高卡的蛋白質食物呢很多人講吃補定吃到越來越肥就是吃這種補定飲食調整期蛋白質是非常重要不只可以蒸雞堅持還可以讓我們更加有飽足感不會將快餓想要找東西吃我也整理了馬來西亞常見蛋白質食物排行榜下面留言蛋白進群領取", "brk": "Hook类型: 痛点直击（吃蛋白质会越吃越肥的反常识疑问）\n结构: 抛出疑问（高卡蛋白质清单） → 阶梯分类（高/中/低卡解析） → 引导行动（留言领排行榜）\n为什么火: 结合大马本地饮食文化（炸鸡、叉烧），精准击中减肥人群“想吃肉又怕胖”的痛点，分类清晰实用。\n改编角度: 结合马来西亚人的外食习惯，盘点“表面健康其实让你内脏脂肪飙升”的伪健康蛋白质，顺势引出7天换食与清肠减脂方案。", "my": "29岁男生三年胖了15kg。\n很多人以为减脂只要少吃就行。\n其实不是，吃得不对身体反而变重。\n每天三餐都在吃，结果体重一直下不去。\n其实调整饮食时蛋白质特别重要。\n不只可以增强体力，还可以让我们更加有饱足感。\n不过说真的，选错食物真的差很多。\n第一种是高卡蛋白质，像炸鸡和猪脚。\n这些热量特别高，常常一不小心就吃过量。\n第二种是中低卡蛋白质，像鸡蛋和豆腐。\n这些适量吃就好，拿鸡蛋来说一天吃两个。\n第三种是低卡蛋白质，像鸡胸肉和虾肉。\n这些在调整期间就很合适，吃起来没有太大负担。\n不过说真的，单靠自己摸索真的蛮累的。\n以前常常不知道该吃什么才对。\n后来开始学习搭配，体重真的慢慢有了变化。\n内脏脂肪从指数7下降到4，睡眠质量好了，便秘也改善了。\n如果你也有同样的困扰，可以私信我了解健康咨询。\n有你们，真好！", "tags": "减肥, 减脂, 增肌减脂, 营响, wxnjess, 我老婆是营养师", "bait": true, "type": "Video", "likes": 243, "comments": 30, "er": 1.63, "followers": 16764, "date": "2026-11-12", "url": "https://www.instagram.com/p/DfpHWIDjK3K/", "video": true, "ratio": 0, "score": 1.99, "status": "未处理", "x": 2.0}, {"id": "DfwvJF0Cd5t", "tracker": "Iyan Yee 竞对", "competitor": "shyechean", "caption": "留言「酸奶」，我把完整的排行榜发给你 ❤️\n\n在超市怎么分 Greek Style 跟纯 Greek？\n翻到背面拿来看配料表就知道了!!!\n\n纯 Greek 的配料通常只有牛奶＋cultures\nGreek Style 会多出 milk solids、skim milk powder\n或者 pectin、gelatine、starch 这些让它变浓的东西\n\n买回来一次挖 150g 左右，差不多一个小碗\n原味的放一把蓝莓或香蕉片，甜味就够了 😍\n也可以拿来代替美乃滋，拌鲔鱼、拌鸡蛋夹三明治\n\n爱全脂那种浓浓口感的\n挖 2 汤匙配水果，当饭后甜点刚刚好～\n\n想买草莓、芒果口味的，先跟原味放在一起比 Sugars 那一行\n开了盖记得盖好放冰箱，照包装写的开封天数吃完\n\n你们都是早餐吃还是当甜点吃？留言告诉我～\n转发给那个每天都要吃酸奶的TA～～～\nFollow @shyechean，每天分享减脂小知识 ✨\n\n#减脂 #希腊酸奶 #greekyogurt #超市好物 #马来西亚减脂", "transcript": "Rickshaw有个简直庞吧Rickshaw跟比起纯grit是里面有增加了奶粉或者是整筹机的低质的法门Unihan 热量比全质的少很多蛋白质也很不错 给SMarigold 热量跟蛋白质都刚刚好在中间所以我给ALaketail 成分有稳定机蛋白质不是很多 所以我给BRowness 糖分不是很高但是热量不低 蛋白质比较少所以那个Ratio来讲的话 我给CFarmfresh 蛋白质不是很多 我给B全质的法门Unihan 脂肪很量高蛋白质也比较少 我给C零质的Amy 热量低 蛋白质也比较高几乎没有什么脂肪 所以我给S留言算来 我把完整的List发给你下次想看我Rank什么呢主页还有超多的Ranking哦快去看吧", "brk": "Hook类型: 痛点直击与冷知识反差\n结构: 痛点引入(超市酸奶怎么选) → 品牌测评与红黑榜(直接给等级) → 行动呼叫(留言送完整排行榜)\n为什么火: 用严谨的配料表对比和直接的等级评分，解决了减脂人群买错酸奶的痛点，引流精准。\n改编角度: 改编为马来西亚华人常踩雷的减脂食物测评，带出7天换食配套如何轻松突破体重平台期。", "my": "三年胖了15公斤\n以为要戒掉所有的甜品\n其实不是\n找到真正的方法\n第一\n每天认真看配料表\n不要只看包装上的字\n看清楚里面有没有加奇怪的东西\n选纯粹的成分\n给身体少一点负担\n第二\n尝试做两次换食\n一天需要用到两盒巧绿一盒专健一盒纤语\n用天然完整的优质大豆蛋白\n给体力提供很好的帮助\n重训前后补充\n肌肉恢复得很不错\n第三\n坚持做简单的运动\n找一个自己喜欢的 Gym Room\n跟着教练好好操练\n不挑战一下自己\n都不知道极限在哪里\n有个真实学员\n29岁男生，未婚\n三年胖了15公斤\n想要减重和调理身体\n【剪辑:这里放案例画面】\n做了两个星期的换食\n体重下降了6公斤\n内脏脂肪从指数7下降到4\n睡眠质量好了\n便秘也改善了\n以前觉得减脂很难\n总是卡在不知道吃什么\n用对方法以后\n不仅体重掉了\n精神也变得很好\n私信我了解健康咨询\n获取适合你的调理方式\n有你们，真好", "tags": "减脂, 希腊酸奶, greekyogurt, 超市好物, 马来西亚减脂", "bait": true, "type": "Video", "likes": 224, "comments": 127, "er": 1.14, "followers": 30734, "date": "2026-11-15", "url": "https://www.instagram.com/p/DfwvJF0Cd5t/", "video": true, "ratio": 0, "score": 1.97, "status": "未处理", "x": 1.0}, {"id": "DgMHNrziMIp", "tracker": "Iyan Yee 竞对", "competitor": "shyechean", "caption": "留言 【 tips 】 发你30天减脂懒人包❤️\n\n不需要的那排，偶尔吃 OK 的～\n变成每天习惯的话：\n甜的和白面包消化很快，吃完很快又饿 🥲\n加工肉、零食钠比较高，身体容易留水\n\n外食可以这样换：\n炸鸡换烤鸡，teh tarik 换 teh O kosong ❤️\n一餐有蛋白质＋菜＋原型碳水就很够了\n\n超市翻到营养标签，看每 100g 的糖\n22.5g 以上算高糖，5g 以下算低糖哦\n\n想补铁的话，茶和咖啡跟正餐隔 1 小时再喝～\n\n你们最常在外面点什么呢？\n\nFollow @shyechean，每天分享减脂小知识 ✨\n\n#减脂饮食 #营养知识 #健康饮食 #减脂 #减脂餐", "transcript": "", "brk": "Hook类型: 痛点直击与懒人利诱\n结构: 互动诱饵（索取资料） → 外食雷区与替代方案 → 营养标签识别法 → 引导关注与互动\n为什么火: 用极低门槛的“懒人包”诱饵引发私信互动，结合大马外食族痛点，提供高实用性干货。\n改编角度: 针对3年胖15kg想减重的族群，推出「7天换食懒人包」留言索取，植入巧绿外食替代与内脏脂肪调理效果。", "my": "三年胖了15kg，你是不是也试过各种方法？\n\n很多人以为，想要调理身体和找回状态，就要天天吃水煮菜，挨饿忍着。\n\n不过说真的，根本不用这么辛苦。\n\n第一步，先把每天吃的食物稍微调整一下。\n早餐少碰那些消化很快的甜食和白面包，吃完很快又会觉得饿。\n下午茶换掉高钠的加工肉和零食，身体才不会容易留水。\n这样一点点改变，身体慢慢就会觉得很舒服。\n\n第二步，外食其实也可以很简单。\n出去吃饭时，把炸鸡换成烤鸡，饮料换成少甜或者无糖的。\n一餐里面有蛋白质、菜和原型食物，营养就很够了。\n每次吃完，都觉得精神好很多。\n\n第三步，去超市买东西时，记得看一下营养标签。\n看每100g里面的糖分含量，选低糖的对身体比较好。\n如果有喝茶或咖啡的习惯，跟正餐隔开一个小时再喝。\n坚持这样吃，整个人会轻盈不少。\n\n有个29岁男生，未婚，三年胖了15kg，想要减重和调理身体。\n【剪辑:这里放案例画面】\n做了两个星期的换食，体重下降了6kg，内脏脂肪从指数7下降到4。\n睡眠质量好了，便秘也改善了。\n\n以前觉得调理身体好难，天天为了吃什么很烦恼。\n现在每天跟着正确的方法吃，不仅体重轻了，整个人也更有活力。\n\n如果你也想开始改变，私信我了解健康咨询。\n有你们，真好！", "tags": "减脂饮食, 营养知识, 健康饮食, 减脂, 减脂餐", "bait": true, "type": "Carousel", "likes": 461, "comments": 41, "er": 1.63, "followers": 30734, "date": "2026-11-26", "url": "https://www.instagram.com/p/DgMHNrziMIp/", "video": false, "ratio": 0, "score": 1.9, "status": "未处理", "x": 1.0}, {"id": "DgSUDDugtuO", "tracker": "Iyan Yee 竞对", "competitor": "weixiang_jess_fitness", "caption": "留言【Yogurt】进群领取【超市优格减脂清单】\n减肥买优格，你可能买到最高卡那个😮\n第一，最高卡：Farmers Union Greek style 香草味，131卡，蛋白质只有3.7g\n第二，低卡高蛋白：Farmers Union Greek high protein 原味 55卡、Chobani Greek natural light 56卡（蛋白质9.3g）\n第三，想吃有味道的：Chobani 15g protein 百香果、焦糖味，58卡、蛋白质9.6g\n你平时最常买哪一款？\n#减肥 #减脂 #增肌减脂 #营响 #wxnjess #我老婆是营养师", "transcript": "减肥的时候你是不是会去买Yogurt来吃可是有可能你买的Yogurt是最高卡的那个今天带大家来shopping看一下有哪几款Yogurt是最高卡的然后最后我会跟你讲哪几款最值得买首先Farmers Union Grit Style Vanilla味的卡率最高131卡蛋白质3.7g还有Lectel Grit Style草莓味的Farmers Union另外一款Grit Style All Nature也是120卡左右蛋白质4g左右其中总糖分最高的就是Lectel Grit Style草莓味每100g有15g糖另外三款多过100卡有Sanglor Probiotic Grit Yogurt116卡Brotin 7.5g还有另外两款有条柜的Amy Brotin 蓝莓味和草莓味108卡上下蛋白质有8g这compet with刚才那三款来讲的话卡率稍微早一点蛋白质翻了一倍可是还是高卡啦低卡高蛋白的选择第一个是Farmers Union的Grit High Brotin原味卡率55卡蛋白质有8.3g然后这两款是最低卡最高蛋白质的第一个是这一款我不会念它的名字卡率48卡蛋白质7.9g第二款是Kobani Grit Natural Light原味第56卡蛋白质9.3g然后如果你很想吃有味道的又想要还有低卡又搞蛋白的话就是这两款Kobani 15g Brotin的白香果味还有焦糖味卡率58卡Botin有9.6g又有味道又这么低卡真的是减脂漆的小确幸如果你看到眼的话聊乱我帮你准备了超市油割减脂清单下面留言油割进去", "brk": "Hook类型: 痛点直击+认知颠覆\n结构: 抛出减肥吃优格反常识误区 → 罗列超市具体产品红黑榜对比 → 引导留言领清单转化\n为什么火: 用极具实用价值的超市货架对比，直接帮减脂人群避坑，引发强烈收藏和评论欲望。\n改编角度: 改编为减肥期代餐/换食误区，盘点超市里看似健康实则高卡的“减肥陷阱”，顺势引出7天换食配套。", "my": "三年胖了15公斤到底怎么瘦下来\n减肥的时候大家都会去买优格来吃\n可是很多人不知道\n有些口味糖分其实很高\n今天带大家来看看到底该怎么挑\n误区就是觉得随便买一盒优格都能瘦\n甚至以为要花很多钱去外面买特别的餐\n其实不是这样的\n关键在于有没有选对天然成分和补充足够的营养\n三个普通人都能做到的方法\n第一\n每天花一点时间了解自己吃的成分\n选择天然健康的植物性营养\n不用吃得太复杂\n对身体负担比较小\n第二\n配合简单的运动\n像是在 Gym Room 里面适度地操练\n不用练到两脚发抖\n只要持续坚持\n体力和耐力都会慢慢变好\n第三\n注意平时的营养搭配\n像我自己平时训练前后\n都会补充天然完整的优质大豆蛋白\n给身体足够的营养支持\n【剪辑:这里放案例画面】\n有一个男生\n三年胖了 15 公斤\n想要认真调整身体\n做了两个星期的换食\n体重下降了 6 公斤\n内脏脂肪也跟着下降\n睡眠质量变好了\n连原本的困扰也改善了\n以前总觉得体重很难改变\n卡在原地不知道怎么办\n现在用对了方法\n每天看着自己一点点变好\n真的很有成就感\n如果你也想开始改变\n点击主页链接找我聊聊\n了解适合你的健康咨询\n有你们，真好", "tags": "减肥, 减脂, 增肌减脂, 营响, wxnjess, 我老婆是营养师", "bait": true, "type": "Video", "likes": 105, "comments": 71, "er": 1.05, "followers": 16764, "date": "2026-11-28", "url": "https://www.instagram.com/p/DgSUDDugtuO/", "video": true, "ratio": 0, "score": 1.9, "status": "未处理", "x": 1.9}, {"id": "DgHbZObiN5m", "tracker": "Iyan Yee 竞对", "competitor": "shyechean", "caption": "留言「蛋白质」，我把高蛋白饮食清单发给你 ❤️\n\ntuna 鱼罐头挑水浸的!!!\n辣椒那款多了油，热量快翻倍，蛋白质反而少了\n看罐子上写 in water 就是它\n\n希腊酸奶挑 0% fat 的，\n早餐吃或拿来做沾酱都可以\n\n你们最常吃的是哪一种蛋白质？\n留言告诉我～\n\nFollow @shyechean，每天分享减脂小知识 ✨\n\n#高蛋白 #蛋白质 #减脂 #减脂餐 #健康饮食", "transcript": "", "brk": "", "my": "想减脂调理身体却不知道怎么吃吗\n很多人以为减脂就要餐餐水煮青菜\n每天饿肚子\n其实不是\n真正的原因是选错食物\n忽略了营养和热量的搭配\n这里分享三个平时我自己在用的调理小方法\n第一\n每天安排好适合的换食\n比如用巧绿和专健来做搭配\n简单又方便\n不用花太多心思去算热量\n第二\n注意每天喝水的量\n身体有足够的水分\n对体力的维持和整体状态很有帮助\n第三\n坚持每天记录自己的身体感受\n看看精神有没有变好\n睡眠有没有改善\n不过说真的\n以前我也是常常觉得很累\n体重和状态一直调整不好\n后来慢慢坚持正确的调理方法\n才发现改变其实没有想象中那么难\n如果你也想开始做点改变\n私信我了解更多\n我们一起慢慢变好", "tags": "高蛋白, 蛋白质, 减脂, 减脂餐, 健康饮食", "bait": true, "type": "Video", "likes": 403, "comments": 49, "er": 1.47, "followers": 30734, "date": "2026-11-24", "url": "https://www.instagram.com/p/DgHbZObiN5m/", "video": true, "ratio": 0, "score": 1.79, "status": "未处理", "x": 0.9}, {"id": "Df9ub0lCIEg", "tracker": "Iyan Yee 竞对", "competitor": "shyechean", "caption": "留言「666」，我把完整的杂饭减脂清单发给你 ❤️\n\n打包杂饭，211餐盘就对了\n2拳头蔬菜 1 拳头碳水 1手掌蛋白质\n\n咕咾肉、蜜糖鸡这种炸了又裹酱的\n减脂期可以尽量避免～～\n你们杂饭最爱拿什么呢 ～\n\nFollow @shyechean，主页还有更多减脂知识，也可以看我减脂全过程 ✨\n\n#减脂 #减肥 #杂饭 #减脂外食 #马来西亚美食", "transcript": "不露油 這個是我們很多人的最愛可是它是炸了 然後再放濃濃的醬在上面脂肪很量超級高 給C蠔油菜型 一個butter才50到70卡直接去S 馬桶蓋這個也是炸了 然後再放濃濃的蜜糖醬所以脂肪糖分都很高直接去C炸魚一塊差不多110卡左右其實魚本身是很不錯的蛋白質去A炸幾塊 一塊已經差不多270卡左右差不多已經是兩勺到三勺飯偶爾吃就好啦蛋本身就是很優質的蛋白質直接去S咖哩蒂 雞肉也是本身很不錯的蛋白質但是放了很多椰漿 脂肪很量會提升吃的時候可以少放一點醬汁可以去到B這件隨單一份差不多才72卡直接去S每次你們吃早飯都是拿哪裡一個留言666我把完整的早飯簡直清單八給你下次想看我扔什麼呢", "brk": "Hook类型: 痛点直击（大马华人日常饮食与减脂矛盾）\n结构: 黄金法则导入（211餐盘） → 杂饭菜品红黑榜测评 → 评论区留暗号引导私信\n为什么火: 贴近大马华人的日常外食场景，用直白生动的评级（直去S/C）帮观众避雷，互动钩子清晰。\n改编角度: 针对想减脂又常吃外食的上班族，结合7天换食配套与外食减脂技巧，推出“大马人外食救星”方案。", "my": "三年胖了十五公斤\n肚子上的肉一天比一天多\n每次看着镜子里的自己\n都忍不住叹气\n不过说真的\n很多人以为想要调理好身体\n一定要吃得像苦行僧一样\n或者花大钱买一堆看不懂的东西\n其实不是\n真正的原因\n是没有选对每天吃进肚子里的营养\n这里有三个普通人做得到的方法\n第一\n每天给自己泡一杯巧绿来喝\n里面有很丰富的植物营养素\n能帮身体补充日常需要的营养\n喝起来清清淡淡的\n对身体没有什么负担\n第二\n试试看用专健来补充天然大豆蛋白\n平时工作忙或者运动前后\n泡一杯来喝\n可以帮体力更好地恢复\n肌肉也能得到很好的照顾\n第三\n想要更有系统地调整状态\n可以试试看七天换食的配套\n一天需要两包巧绿\n一包专健\n两包纤语\n分两次把换食做好\n给身体一个轻松休息的机会\n以前总觉得调理身体特别难\n试过很多方法都坚持不下来\n卡在不知道该吃什么好\n后来每天认真喝这些植物营养\n跟着配套慢慢调整\n整个人轻松了很多\n睡眠质量也变好了\n连便秘的问题都改善了\n如果你也想开始改变\n可以私信我了解健康咨询\n我们一起把身体状态调理回来\n有你们，真好", "tags": "减脂, 减肥, 杂饭, 减脂外食, 马来西亚美食", "bait": true, "type": "Video", "likes": 261, "comments": 95, "er": 1.16, "followers": 30734, "date": "2026-11-20", "url": "https://www.instagram.com/p/Df9ub0lCIEg/", "video": true, "ratio": 0, "score": 1.78, "status": "未处理", "x": 0.9}, {"id": "Df1Db44yuvl", "tracker": "Iyan Yee 竞对", "competitor": "weixiang_jess_fitness", "caption": "你吃的这个sauce 1汤匙8.6g糖！\n\n#三高 #糖尿病 #高血糖 #营响 #wxnjess", "transcript": "一堂食哦 吓死你8.6g的糖很多人血糖高就不敢吃糖可是廚房這幾罐醬啊你天天再吃特別是最後一個一堂食就6g糖第一個就是番茄醬一堂食15g有3.2g的糖第二個就是蠔油一堂食15g3.4g的糖你以為也是放蠔油其實也是有糖的第三個就是辣椒醬你不要小看它一堂食有5.6g的糖第四個很多人吃炸的東西很喜歡點這個辣椒醬的一堂食6g糖還有一個很多人不知道的就是黑醬油這麼剛的辣骨得這麼肥就是因為黑醬油一堂食有6.2g糖然後今天的冠軍是這個甜醬油有些人不吃可是有些人很喜歡吃一堂食吼嚇死你8.6g的糖你知道嗎我們成人一天只可以吃天價糖20到25g左右所以一堂食下去就吃了1.3g很多糖不是你自己加糖下去是那個醬汁裡面已經有了所以如果你本身有血糖高可是不能夠吃的話下面留言999盡全力取營養13高零10計劃", "brk": "Hook类型: 痛点直击 + 数字冲击\n结构: 抛出惊人隐形糖分事实 → 逐一列举厨房高糖酱料黑榜 → 引出控糖与健康咨询\n为什么火: 揭露日常饮食盲区，用具象的高糖数据引发恐慌与转发分享\n改编角度: 针对想减重调理的三高人群，揭秘厨房隐形糖后顺势引出7天换食与健康咨询服务", "my": "一汤匙，8.6g的糖。😅\n很多人一看到血糖高，\n就觉得只要避开甜的就好。\n不过说真的，\n厨房里有些平时经常吃的东西，\n其实藏了很多糖。😂\n第一种就是番茄酱。\n一汤匙下去，\n里面就有3.2g的糖。\n第二种就是蚝油。\n很多人炒菜喜欢加一点，\n一汤匙也有3.4g的糖。\n第三种是普通的辣椒酱。\n看着辣辣的，\n一汤匙其实也有5.6g的糖。\n第四种是吃炸物很常沾的酱。\n一汤匙下来，\n同样有6g的糖。\n还有一种很多人没留意的是黑酱油。\n浓郁的黑酱油里面，\n一汤匙也有6.2g的糖。\n今天的冠军就是甜酱油。\n有些人不常吃，\n但一吃就停不下来，\n一汤匙竟然有8.6g的糖。😅\n要知道，\n成年人一天的糖分摄取，\n其实都有一定的范围。\n结果一不小心，\n光是靠这些酱料，\n就已经摄取了很多。\n很多时候不是自己特地去加糖，\n而是酱汁里面本来就有了。😂\n不过说真的，\n了解之后再来调整饮食，\n其实一点也不迟。\n不挑战一下自己，\n都不知道生活习惯可以变得更好。\n这段时间尝试做换食调整，\n比如用Package B这类的方式，\n一天用到两包巧绿、一包专健和两包纤语，\n做两次营养的换食。\n觉得对自己的体力和状态，\n都有很大的帮助。💪\n有兴趣了解怎么开始健康咨询的朋友，\n可以私信我，\n我们一起学习。\n嘴巴喊累，\n下次还是会乖乖去报到！😆\n#年龄不是限制 #健康饮食 #换食日常 #生活习惯 #学习不分年龄", "tags": "三高, 糖尿病, 高血糖, 营响, wxnjess", "bait": false, "type": "Video", "likes": 195, "comments": 25, "er": 1.31, "followers": 16764, "date": "2026-11-17", "url": "https://www.instagram.com/p/Df1Db44yuvl/", "video": true, "ratio": 0, "score": 1.61, "status": "未处理", "x": 1.6}, {"id": "DgO4cRINlEg", "tracker": "Iyan Yee 竞对", "competitor": "shyechean", "caption": "留言「麦片」，list 我 dm 发你 ❤️\n\n榜单是用 100g 来比的，可是我们平时不会刚好吃 100g\n以一碗 40g 为例，Granola 的糖大概 11g、热量大概 184 卡\n买之前先看标签写的是「每 100g」还是「每份」，再自己乘一下就不会算错\n\n你们早餐麦片都会吃哪一款呢？\nFollow @shyechean，每天分享减脂小知识 ✨\n\n#早餐麦片 #燕麦 #减脂 #超市好物 #马来西亚减脂", "transcript": "", "brk": "Hook类型: 痛点直击/认知颠覆\n结构: 揭露食品标签陷阱 → 计算单次实际摄入 → 给出避坑建议与互动引导\n为什么火: 戳中减脂人群常犯的隐形热量误区，实用干货引发收藏与评论\n改编角度: 拍马来西亚超市买麦片或代餐的视角，揭秘市面上假健康代餐的含糖量陷阱，顺势引出7天换食的干净配方。", "my": "每次在超市看到减脂麦片，大家都说很健康。😅\n不过说真的，买之前真的要看清楚包装上的小字。\n很多人以为只要挑了健康的麦片，每天这样吃就会变轻。\n不过说真的，如果只看每 100g 的标示，其实很容易算错热量。\n因为我们平时在家里吃，根本不会一次吃下 100g 那么大碗。\n买东西的时候先看清楚标签写的是每 100g 还是每份。\n自己拿手机按一下乘法，才不会把太多糖分和热量吃进肚子里。\n平时吃早餐的时候，也可以搭配天然完整的优质大豆蛋白专健。\n我觉得这段时间这样吃，对自己的体力和耐力都有很大的帮助。\n一整天下来肚子比较舒服，也没有那种一直想吃东西的感觉。\n有时候嘴巴喊累，不过说真的，照顾好自己还是要坚持。\n有学员原本三年里面胖了 15kg，连走路和睡觉都觉得卡卡的。\n后来开始调整每天的饮食，尝试了 7 天换食的配套。\n做了两个星期以后，体重自己降了 6kg。\n内脏脂肪也从指数 7 下降到 4，连睡眠质量都变好了。\n以前总觉得减脂就是要挨饿，或者花很多冤枉钱去买一堆没有用的东西。\n后来发现只要选对方法，每天这样认真调整其实一点也不难。\n如果你也想了解 7 天换食的详细内容，可以私信我。\n有你们，真好！", "tags": "早餐麦片, 燕麦, 减脂, 超市好物, 马来西亚减脂", "bait": true, "type": "Video", "likes": 268, "comments": 42, "er": 1.01, "followers": 30734, "date": "2026-11-27", "url": "https://www.instagram.com/p/DgO4cRINlEg/", "video": true, "ratio": 0, "score": 1.28, "status": "未处理", "x": 0.6}, {"id": "DgGn6Q0iqEb", "tracker": "Iyan Yee 竞对", "competitor": "shyechean", "caption": "留言告诉我，你最常吃的是哪一种碳水？❤️\n\n看这组图之前，先分清楚生重还是熟重 🤣\n燕麦、藜麦写的是生重，所以 100g 看起来有 370 多大卡\n可是早餐泡一份燕麦大概 40g，算下来差不多 150 大卡而已\n糙米饭、全麦意面写的是熟重\n如果你一碗装 150g 熟饭，糙米饭大约 185 大卡\n\n南瓜 100g 才 26 大卡，很适合拿来「换半碗饭」\n饭装一半，另一半放蒸南瓜，一样吃得饱!!!\n\n土豆、糙米饭煮好放凉再吃（例如隔天拿来做沙拉）\n里面的抗性淀粉会变多，这种淀粉比较不容易被消化\n\n芋头、淮山蒸来吃最简单\n芋泥、芋头糕通常另外加了糖和油，偶尔吃一点就好\n\n转发给那个一减脂就不敢吃饭的TA～～～\n✧ 关注 @shyechean，还有超多减脂好物\n\n#优质碳水 #减脂 #减脂餐 #健康饮食", "transcript": "", "brk": "Hook类型: 痛点直击+认知颠覆\n结构: 纠正碳水生熟重误区 → 给出具体替代方案与小技巧 → 呼吁转发与关注\n为什么火: 用具体数据打破“减脂不能吃碳水”的焦虑，提供拿来即用的饮食替代法。\n改编角度: 针对3年胖15kg想减重的群体，拍一条“减脂期怎么吃才能像29岁男生两周瘦6kg”的碳水替换指南，主推换食与低卡饱腹法。", "my": "留给一减脂就完全不敢吃饭的你。😅\n\n很多人以为，想要调整身体，就得三餐水煮完全不碰碳水。\n\n不过说真的，其实不是这样的。\n\n第一步，先把早上的主食换成巧绿。\n用温水泡开直接喝。\n补充植物性营养。\n早上这样喝一杯，其实很容易有饱足感。\n\n第二步，午餐可以搭配一份专健。\n在训练前后补充天然大豆蛋白。\n给身体足够的营养。\n这样训练完之后，肌肉恢复得还不错。\n\n第三步，晚上做两次换食。\n需要用到巧绿、专健和纤语。\n按照Package B的搭配来吃。\n这样坚持下来，感觉体力和耐力都有很大的帮助。\n\n29岁男生，未婚。\n三年胖了15kg想要减重和调理身体。\n做了两个星期的换食，体重下降了6kg。\n\n以前总是觉得调整身体很难，什么都不敢吃。\n用对了方法以后，发现其实可以吃得很轻松。\n\n想要了解怎么开始的话，可以私信我。\n有你们，真好！", "tags": "优质碳水, 减脂, 减脂餐, 健康饮食", "bait": true, "type": "Carousel", "likes": 388, "comments": 2, "er": 1.27, "followers": 30734, "date": "2026-11-24", "url": "https://www.instagram.com/p/DgGn6Q0iqEb/", "video": false, "ratio": 0, "score": 1.28, "status": "未处理", "x": 0.6}, {"id": "Df_bwz1ALXv", "tracker": "Iyan Yee 竞对", "competitor": "shyechean", "caption": "留言「protein」，我把高蛋白饮食清单发给你 ❤️\n\n同样是蛋白质，原型的跟加工的差很多!!!\n鸡腿、虾、石斑鱼，吃一份蛋白质多，脂肪又不高\n午餐肉、鸡块、鱼丸加了淀粉和油，一样吃一份，蛋白质少很多\n\n鸡腿买去骨的，回家皮撕掉就好\n虾白灼、石斑鱼清蒸，几分钟就搞定\n\n你一个礼拜最常吃的是哪一种？\nFollow @shyechean，主页还有更多减脂知识，也可以看我减脂全过程 ✨\n\n#减脂 #减肥 #高蛋白 #蛋白质 #减脂餐", "transcript": "雞腿肉,把皮撕掉又少100卡,又比雞胸肉嫩的給X五餐肉,一片就差不多100卡,又不可能只吃一片給C瘦牛肉,每100g就有22g的蛋白質,選那些沒有什麼白變的給A蝦肉,這個完全是簡直的甜菜,每100g才82卡隨便說水,真的很好吃,直接去X魚丸,其實魚肉只占了一半,還加了澱粉,偶爾吃ok啦給B石斑魚,每100g才92卡,飽富感又很強,點清真一級棒給X這個每100g就要整300卡,石斑還能比較高給C簡直的話偶爾解饞就好啦你最想吃哪一種蛋白質,留言保證,我把我整理好的高蛋白飲食清單發給你下次想看我認什麼呢?", "brk": "Hook类型: 痛点直击（对比认知误区）\n结构: 亮出对比主题 → 逐一盘点原型与加工高蛋白食品 → 引导评论区互动并留钩子\n为什么火: 用具体热量数字直观对比，打破“吃肉就等于长胖”的认知，提供极简的减脂饮食选择。\n改编角度: 针对想减脂但嫌麻烦的华人，用“7天换食+巧绿”替代繁琐备餐，直击懒人瘦身痛点。", "my": "三年胖了15公斤到底怎么搞定🤣\n\n很多朋友以为调理身体和减重，就要花大钱去买一堆保健品，或者每天吃得像苦行僧一样。不过说真的，其实根本不需要那么复杂😅\n\n只要选对日常吃的营养食品，搭配好每天的饮食，其实普通人也能轻松做到。\n\n首先是每天的营养补充，像 Package B 一天需要的巧绿和专健，里面有天然完整的优质大豆蛋白。每天按时补充，不仅体力变好了，对耐力也有很大的帮助，重点是隔天身体也不会觉得酸痛难受。\n\n再来是饮食的搭配，每天喝两包巧绿、一包专健、两包纤语，就可以做两次换食。这样做不仅有很好的饱足感，身体的负担也会减轻很多，吃起来特别安心。\n\n最后是保持好的生活习惯，每天坚持补充这些营养免疫浓缩食品，给身体需要的 nourishment。我觉得这段时间的坚持，对自己的身体状态真的有很大的帮助，整个人也轻盈了许多。\n\n有位29岁的男生朋友，三年胖了15公斤，想要减重和调理身体。他尝试做了两个星期的换食，体重真的下降了6公斤，内脏脂肪从指数7下降到4。不仅睡眠质量变好了，连一直困扰的便秘问题也改善了。\n\n以前总觉得自己年纪大了，或者代谢慢了没办法改变，每天看着体重数字叹气，吃一点东西就担心。现在懂得了用对方法，每天坚持做换食和补充营养，整个人状态好很多，连女儿都说现在看起来很有活力。\n\n如果你也想了解适合自己的营养换食配套，或者想知道怎么开始，随时可以私信我，我们一起来聊聊。\n\n有你们，真好！💗", "tags": "减脂, 减肥, 高蛋白, 蛋白质, 减脂餐", "bait": true, "type": "Video", "likes": 263, "comments": 33, "er": 0.96, "followers": 30734, "date": "2026-11-21", "url": "https://www.instagram.com/p/Df_bwz1ALXv/", "video": true, "ratio": 0, "score": 1.18, "status": "未处理", "x": 0.6}, {"id": "DgPvn83sM6-", "tracker": "Iyan Yee 竞对", "competitor": "shyechean", "caption": "留言「Icecream」，完整的冰淇淋排行榜私讯发你 ❤️\n\n买冰淇淋先看标签写的是「一支」还是「每 100ml」，这两种数字不能直接比\nMagnum 经典一支 90ml，240 卡、糖 18g\nMini 一支只有 45ml，130 卡，听起来很低卡\n可是一次吃两支就 260 卡，比一支经典还多 😂\n\n冰棒类像 Potong 红豆，一支 60ml 才 64 卡\nWall's 巧克力小杯一杯 51g，100 卡\n\n你吃冰淇淋，一次通常吃几支？\n✧ 关注 @shyechean，主页有更多超市好物排行榜\n\n#减脂 #减肥 #冰淇淋 #超市好物 #马来西亚", "transcript": "Magnum這個一支就要240卡每100ml就20g的糖雖然很好吃 可是還是需要給C紅豆Ice Cream這個一支才64卡再去SNesla Vanilla這個一支就要200多卡脂肪可能也比較高給BNesla葡萄這個沒有想到好多樣這麼低一支才39卡可是每100ml糖分就要17g左右給AMini Magnum這個一支130卡左右雖然比較低卡可是糖分還是很高給BWars Chocolate這個一小杯100卡每100ml是11g的糖所以可以給到SNesla Milo這個一支110卡每100ml13g的糖所以我給BRimble Ice Cream這個一支差不多80卡左右可是每100ml就有17g的糖所以我給A你們平時最喜歡吃哪裡一個留言Ice Cream我把完整的List發給你下次想看我Ring什麼呢", "brk": "Hook类型: 痛点直击与数字反差\n结构: 互动钩子 → 超市冰淇淋热量大测评（S到C级排名） → 引导评论索取完整清单\n为什么火: 利用大众爱吃冰淇淋又怕胖的心理，用具体卡路里数据打破“小支=低卡”的认知迷思。\n改编角度: 借用超市食品测评形式，测评马来西亚人常吃的宵夜或奶茶含糖量，自然引出7天换食或巧绿作为健康替代方案。", "my": "29岁男生三年胖了15kg想调理身体\n以前总觉得减重很难\n不过说真的\n其实没那么复杂\n想要开始改变\n每天其实只需要做好三件事\n第一步就是调整饮食\n做两个星期的换食\n每天需要用到两盒巧绿一盒专健一盒纤语\n分成两次来做换食\n给身体补充天然完整的营养\n肚子就不会一直觉得饿\n第二步是跟着教练做重训\n虽然刚开始会觉得有点喘\n不过只要慢慢去坚持\n肌肉恢复得其实还不错\n第三步是平时注意补充水分\n用微胶囊悬浮技术提取的植物精华\n帮皮肤和身体做好日常保养\n【剪辑:这里放案例画面】\n有一个29岁未婚男生\n三年胖了15kg想要减重\n做了两个星期的换食\n体重下降了6kg\n内脏脂肪从指数7下降到4\n睡眠质量变好了\n便秘问题也改善了\n以前总是觉得时间不够\n或者用错方法把身体搞得很累\n现在懂得了用对营养和方法\n整个人感觉轻松很多\n如果你也想了解怎样开始\n私信我索取健康咨询\n一起找回好状态\n有你们，真好", "tags": "减脂, 减肥, 冰淇淋, 超市好物, 马来西亚", "bait": true, "type": "Video", "likes": 220, "comments": 43, "er": 0.86, "followers": 30734, "date": "2026-11-27", "url": "https://www.instagram.com/p/DgPvn83sM6-/", "video": true, "ratio": 0, "score": 1.14, "status": "未处理", "x": 0.6}, {"id": "DfXFvQ3lMDR", "tracker": "Iyan Yee 竞对", "competitor": "weixiang_jess_fitness", "caption": "留言【碳水】进群领取【碳水食物排行榜】\nNasi lemak、roti canai、炒饭，劣质碳水；白饭、白面包，快碳；糙米、番薯、rolled oats，优质碳水\n快碳不是不能吃，搭配肉和菜一起吃就可以\n你最常吃哪一种？\n#减肥 #减脂 #增肌减脂 #营响 #wxnjess #我老婆是营养师", "transcript": "", "brk": "Hook类型: 痛点直击 + 本地化美食共鸣\n结构: 罗列常见马来西亚美食 → 划分劣质、快碳与优质碳水 → 给出混搭破解法\n为什么火: 用大马人日常戒不掉的Nasi lemak和Roti canai切入，干货分类清晰且提供实操解法\n改编角度: 针对想减脂又常便秘的大马华人，拍短视频揭秘为什么只戒碳水没用，引出7天换食与巧绿调理肠道。", "my": "留言【碳水】进群领取【碳水食物排行榜】\nNasi lemak、roti canai、炒饭，劣质碳水；白饭、白面包，快碳；糙米、番薯、rolled oats，优质碳水\n快碳不是不能吃，搭配肉和菜一起吃就可以\n你最常吃哪一种？\n#减肥 #减脂 #增肌减脂 #营响 #wxnjess #我老婆是营养师", "tags": "减肥, 减脂, 增肌减脂, 营响, wxnjess, 我老婆是营养师", "bait": true, "type": "Video", "likes": 119, "comments": 17, "er": 0.81, "followers": 16764, "date": "2026-11-05", "url": "https://www.instagram.com/p/DfXFvQ3lMDR/", "video": true, "ratio": 0, "score": 1.01, "status": "未处理", "x": 1.0}, {"id": "Df7I31aE9t2", "tracker": "Iyan Yee 竞对", "competitor": "weixiang_jess_fitness", "caption": "留言【脂肪】进群领取【好脂肪坏脂肪排行榜】\n油条、烧包、蛋挞、三合一咖啡，原来都是坏脂肪😱\n第一，坏脂肪：被氧化的脂肪或反式脂肪，会让身体发炎、拉高坏胆固醇\n第二，饱和脂肪：椰浆、牛油、棕油、猪油、鸡皮，外食已经吃很多，不用再另外补\n第三，好脂肪：牛油果、腰果、核桃、chia seed、橄榄油、kembung 鱼、三文鱼，可是一把腰果也有两百多卡\n你最常吃到哪一种脂肪？\n#减肥 #减脂 #增肌减脂 #营响 #wxnjess #我老婆是营养师", "transcript": "一分鐘了解所有脂肪油條壞脂肪燒包壞脂肪蛋塔壞脂肪山河一咖啡壞脂肪炸香蕉壞脂肪食物奶油麵包壞脂肪奶油蛋糕壞脂肪別講河脂肪牛油河脂肪東油河脂肪豬油河脂肪五花肉河脂肪雞皮河脂肪起司河脂肪牛果蚝脂肪腰果蚝脂肪蝝頭蚝脂肪蝦膝蚝脂肪橄欖油蚝脂肪甘孟鱼蚝脂肪沙温鱼蚝脂肪好的脂肪讲的就是不饱和脂肪而且好像蝦膝生海浴里面含有Omega散可以帮助调节发炎适合减脂和散膏的人吃但饱和脂肪我们外食就会吃到很多你不用再另外补放了吃太多的话会提高心血短疾病的风险坏脂肪就是被养化的脂肪或者是反饰脂肪会当升级发炎拉高坏胆部纯降低好胆部纯而且还会让升级更容易产生遗导出抵抗不过要记得毫无脂肪也不可以吃太多因为你这样抓一把腰果来吃的话也是两百多块我整理了脂肪的好坏和热量排行榜下面留言脂肪进群领取", "brk": "Hook类型: 痛点直击 + 日常饮食清单\n结构: 抛出常见食物判断坏脂肪 → 细分三类脂肪优缺点 → 引导留言领资料闭环\n为什么火: 用大马人日常爱吃的油条烧包切入，搭配干货分类和评论区互动诱饵，精准吸纳减脂人群。\n改编角度: 针对想减脂但内脏脂肪高的族群，用“7天换食如何清内脏脂肪+改善便秘”做成对比清单视频切入。", "my": "三年胖了十五公斤\n肚子上的肉\n怎么甩都甩不掉\n不过说真的\n很多人以为减脂\n只要天天吃沙拉\n完全不碰油就行\n其实不是\n身体其实也需要好脂肪\n来帮忙调整状态\n不过说真的\n第一步\n选对真正好的食物\n像平时吃的牛油果\n或者是家里常备的核桃\n还有三文鱼\n里面都有很好的营养\n适量吃一点\n对身体很有帮助\n第二步\n要懂得避开外食里的隐形油脂\n像平时喝的三合一咖啡\n或者是下午茶吃的蛋挞和油条\n这些吃进肚子里面\n不但没有帮助\n反而会让身体觉得很负担\n第三步\n如果想要更系统的调整\n可以试看看 Package B 的换食\n一天需要用到两包巧绿\n一包专健\n还有两包纤语\n这样可以做两次换食\n给身体补充需要的营养\n不过说真的\n有学员分享\n调整了两个星期\n体重就下降了六公斤\n内脏脂肪也跟着变好\n睡眠质量变好了\n连一直困扰的便秘也改善了\n以前总觉得减脂\n一定要吃得很少\n常常饿到没有力气\n还把身体搞得很累\n现在懂得了怎么吃对营养\n不仅整个人轻盈很多\n体力也变得很不错\n如果你也想开始改变\n可以在下面留言\n或者私信我了解看看\n有你们，真好", "tags": "减肥, 减脂, 增肌减脂, 营响, wxnjess, 我老婆是营养师", "bait": true, "type": "Video", "likes": 77, "comments": 23, "er": 0.6, "followers": 16764, "date": "2026-11-19", "url": "https://www.instagram.com/p/Df7I31aE9t2/", "video": true, "ratio": 0, "score": 0.87, "status": "未处理", "x": 0.9}, {"id": "DfuQ3JNEUpg", "tracker": "Iyan Yee 竞对", "competitor": "weixiang_jess_fitness", "caption": "留言list进群领取【减脂 Shopping List】\n减脂期去超市不知道买什么？这3样必买👇\n第一，免洗紫菜饼：跟鸡蛋煮紫菜蛋花汤，低卡又有蛋白质\n第二，原味优格：想要有味道就加冷冻 berry\n第三，韩式辣酱：一汤匙大概10卡，煮豆腐汤加毛豆、包菜、番茄，取代泡面\n你减脂期去超市最常买什么？\n#减肥 #减脂 #增肌减脂 #营响 #wxnjess #我老婆是营养师", "transcript": "简直起来要炒饰呢第一买了这几种食物第一个就是紫菜嘴餐的时候吃一包20卡了那如果你可以找到那个免洗紫菜饼那你拿一点跟那个鸡蛋一起煮一个紫菜蛋花汤用那包Udica蛋白质又有第二个就是Yogurt你可以选择原味Yogurt或Brick yogurt如果你要有些味道的话你可以买这个Frozenberry搭配Yogurt就很好吃了Udica第三个就是这个韩式辣酱它一个铁汤时大概10个卡路里我通常就拿这个Sauce来煮这个豆腐汤加上毛豆加一些包菜饭鞋之类的就可以煮成一个韩式辣汤取代美育面这个是必买的冷冻鱼片超级方便你要煮面啦先煮个汤发去一整包200g150卡不了但是那有25g protein这个是我超级推荐完整的简直Shopping List我已经帮你整理好了下面留言list进群领取", "brk": "Hook类型: 痛点直击\n结构: 痛点引入（超市买错胖十斤） → 给出3+1款具体好物推荐 → 引导私信/留言领资料\n为什么火: 解决减脂人群逛超市不知买啥的真实痛点，提供即抄即用的高性价比方案\n改编角度: 结合7天换食/巧绿，盘点办公室或懒人减脂必囤的3款营养好物，留言送瘦身清单引流", "my": "三年胖了15kg，你是不是也觉得减脂只能天天吃水煮菜？😅\n不过说真的，大家都以为减脂期一定要戒掉这个、戒掉那个，吃得像苦行僧一样！\n其实不是，真正的原因是没有选对营养免疫浓缩食品和营养食疗！\n今天分享 3 个普通人做得到的方法。\n第一个，每天试试 7 天换食。\n这个换食配套只需要 RM500。\n里面包含巧绿、专健和纤语。\n你可以用来做两次换食。\n补充天然植物营养，给身体减轻负担。\n第二个，每天来一包恋玫。\n里面有仙人掌果实、玫瑰和针叶樱桃。\n帮助肌肤滋养、抗氧化和日常女性保养。\n冷冻干燥技术锁住营养，喝起来很放心。\n第三个，搭配枸杞花园。\n黑枸杞加上大马士革玫瑰、桂花或日本柚子。\n不仅抗氧化、护眼，还能在体重管理期间补充营养。\n喜马拉雅山脉的黑枸杞，成分很天然。\n【剪辑:这里放案例画面】\n有一个 29 岁男生，未婚。\n三年胖了 15kg，想要减重和调理身体。\n做了两个星期的换食，体重下降了 6kg。\n内脏脂肪从指数 7 下降到 4。\n睡眠质量好了，便秘也改善了。\n以前为了减重，天天挨饿，身体越来越累。\n换了正确的方法以后，不仅体重掉了，精神也变好了！\n想要了解更多健康咨询？\n直接私信我，我们聊聊怎么开始！\n还好啦……只是有点喘！😂", "tags": "减肥, 减脂, 增肌减脂, 营响, wxnjess, 我老婆是营养师", "bait": true, "type": "Video", "likes": 53, "comments": 24, "er": 0.46, "followers": 16764, "date": "2026-11-14", "url": "https://www.instagram.com/p/DfuQ3JNEUpg/", "video": true, "ratio": 0, "score": 0.75, "status": "未处理", "x": 0.7}, {"id": "DfZvxKCyICf", "tracker": "Iyan Yee 竞对", "competitor": "weixiang_jess_fitness", "caption": "留言【豆腐】我发给你【豆腐热量清单】\n同样是豆腐，热量竟然可以差5倍？！\n第一，嫩豆腐最低卡，100g 才 43 卡\n第二，鸡蛋豆腐其实是鸡蛋做的，不是豆做的\n第三，热量冠军是豆卜，100g 有 265 卡，煮咖喱放一包要小心\n你最常吃哪一种豆腐？\n#减肥 #减脂 #增肌减脂 #营响 #wxnjess 我老婆是营养师", "transcript": "可是喔 其實它咧不是豆做啦 是雞蛋做妳知道嗎 同樣是豆腐啊熱量可以查五倍嘛今天大家來看一下喔 不同的豆腐什麼差別不過100克最低卡就這種喔100克43克 骨定3.4克一喝吃完呢 130克骨定10.2克這種滑豆腐 嫩豆腐他們的熱量還有蛋白質是差不多的再來就是我們雞蛋豆腐它100克呢 是70多克骨定7克左右可是喔 其實它咧不是豆做啦 是雞蛋做基本上還是長得像豆腐的雞蛋這個吃完一整條 熱量是120克骨定12克 比那個嫩豆腐一盒高一點接下來咧 就是豆干豆干是壓得比較結實的豆腐啦100克那140克蛋白質就有15克所以呢 豆干complete嫩豆腐咧 它蛋白質含量就比較高接下來咧 就是熱量冠軍導播100克那有265克蛋白質也高 20克但是相對於豆腐和豆干來講同樣的蛋白質 它熱量就比較高我家竹咖哩的時候一定要放一包導播下去囉我血量影響之後咧我們就很少放了還有一個咧 就是海鮮豆腐很多人覺得它還是豆腐那是你看喔 海鮮豆腐它100克呢160多克蛋白質呢 只有7.3克對呀 在香等的熱量之下它是會比豆腐豆干那些呢蛋白質至少少一半的所以呢 我不concrete它還是個豆腐啦這些豆腐的熱量咧我幫你整理了一個清單下面留言豆腐 我發給你", "brk": "Hook类型: 痛点直击与认知反差\n结构: 抛出豆腐热量差5倍悬念 → 盘点各类豆腐热量与成分 → 引导留言获取整理清单\n为什么火: 利用日常常见食物（豆腐）的认知盲区和热量陷阱，激发好奇心与收藏欲。\n改编角度: 结合7天换食与减脂痛点，盘点“减脂期以为很健康其实热量爆表的伪健康食物”，留言送热量表。", "my": "三年胖了15公斤，想要减重和调理身体，怎么做才对？\n\n很多人以为，只要少吃一点，或者天天去 Gym Room 拼命运动，体重就会自己掉下来。\n\n不过说真的，如果只靠饿肚子，不仅体力跟不上，身体也很容易觉得累。\n\n其实调整身体，可以从三个日常小习惯开始。\n\n第一，每天坚持适量运动，像是我重训休息两个星期后，重返 Gym Room 的第二堂课，虽然被教练操得很狠，女儿看了还笑我這個 Aunty tahan 得了吗，不过还好啦，只是有点喘。\n\n第二，平时训练前后，注意营养的补充，像是天然完整的优质大豆蛋白专健，这段时间的坚持训练加上营养的补充，对体力和耐力都有很大的帮助，隔天身体也没有酸痛难受。\n\n第三，给身体做换食调整，比如用 RM500 的 7 天换食配套，里面有巧绿、专健和纤语，帮助身体补充需要的营养，减轻身体的负担。\n\n有个 29 岁未婚男生，三年胖了 15kg 想要减重和调理身体。\n\n他做了两个星期的换食，体重下降了 6kg，内脏脂肪从指数 7 下降到 4，睡眠质量好了，便秘也改善了。\n\n以前总觉得自己年纪大了，或者方法不对，怎么动都瘦不下来，觉得很无奈。\n\n现在懂得搭配运动和对的营养补充，不仅体力和耐力变好了，整个人也轻盈很多。\n\n如果你也想了解适合自己的换食配套，可以私信我，我们一起来聊聊。\n\n嘴巴喊累，下次还是会乖乖去报到！", "tags": "减肥, 减脂, 增肌减脂, 营响, wxnjess", "bait": true, "type": "Video", "likes": 57, "comments": 14, "er": 0.42, "followers": 16764, "date": "2026-11-06", "url": "https://www.instagram.com/p/DfZvxKCyICf/", "video": true, "ratio": 0, "score": 0.59, "status": "未处理", "x": 0.6}, {"id": "De6xDSEkjE2", "tracker": "Iyan Yee 竞对", "competitor": "weixiang_jess_fitness", "caption": "留言\"999\"领取【营养师三高饮食计划】\n\n这两种血脂高 医生说调整方式完全不一样！\n\n验到血脂高，是 TG 三酸甘油脂高，还是 LDL 坏胆固醇高？这两种调法完全不一样！\nTG 多数是吃出来的，控制饮食很快会降；LDL 大部分是肝脏自己合成的，就算吃素也可能高。\n你的报告是哪一种高？留言告诉我👇\n\n#三高 #胆固醇 #营响 #wxnjess", "transcript": "驗血驗到血脂高第一件事要先搞清楚是TG酸酸甘油脂高还是党固醇LD要高这两个是完全不一样的东西很多人都不懂得讲分先讲TG酸酸甘油脂这个东西其实很简单就是你吃出来的平常是我们吃进去很多的饭很多的面 甜点 奶茶 饮料还有喝下去的酒只要热量超标都会转化成酸酸甘油脂我们正常人的饭要控制在1.7以下如果你超过的话那你血就会比较油刚蘸开始累积一些脂肪如果这个脂肪去到很高超过5.6你的血会好像牛奶一样黏黏的基本上很多油在你的血里面会导致到你的身体很导的发炎不过TG酸酸甘油脂要降塌下来又不难的我只要我们开始控制来一经制碳水少吃主食换成比较高线为的那些甜品 酒 芥蒂其实它就会很快下来如果你还可以做一些运动那就会更快党固醇就不一样了它虽然有一小部分是吃进来的可是70-80%是你的膀胀自己合成的就算你天天吃素还是很少只要你的膀胀呆泄出了问题你都还是会有可能看到LVL搞的我们要先明白一个东西党固醇它不是一个坏的东西我们身体是需要党固醇的它可以把我们组合成细胞膜合成荷尔蒙 维神助敌只是党固醇的家族里面有一个LVL我们叫它坏党固醇这个是把我们把肝脏里面的脂肪给它带出去血管的太多的话就代表说你太多的脂肪在你的血管里面LVL我们普通人最好是控制在2.8%如果你本身有三高的问题还要再控制的更低一点LVL如果长期偏高的话我们血里面的有很多但还遇到一些血管发炎的部分它就慢慢停留在那边形成半块就是人家讲的血管开始阻塞如果塞到完了之后就有可能形成血栓了在行脏就是行脏病了在头脑就是中风这个LVL你要把它降下来单单靠控制饮食或者去做运动是不够的因为它是肝脏合成的所以也要想办法把肝脏的炎症降下来不让肝脏的带线恢复正常当然两种情况如果太高都需要先控制好以神 先吃药如果你本身有血脂高的问题可是又不懂得讲词下面留言999进群领取 营养式上高饮食计划", "brk": "Hook类型: 痛点直击 + 专业认知反差\n结构: 提出血脂高分两种 → 拆解TG（吃出来的好降）与LDL（肝脏合成难降） → 给出调理逻辑与引流钩子\n为什么火: 用大白话拆解专业体检指标，精准击中三高人群焦虑，通过“吃出来的”和“肝脏合成的”认知差建立专业信任。\n改编角度: 针对华人爱吃淀粉又怕三高的痛点，切入“为什么吃素胆固醇还高”，引出用枸杞花园调理代谢及7天换食。", "my": "抽血报告看到胆固醇偏高，\n第一件事要先搞清楚，\n到底是哪里的脂肪出了问题。\n很多人拿到报告，\n都不知道该怎么看。\n不过说真的，\n只要找对方向，\n每天跟着营养食疗来调整，\n其实并不难。\n很多人以为只要少吃油，\n胆固醇就会自己降下来。\n其实不只是这样，\n生活里的饮食和身体代谢，\n很多细节都要照顾到。\n不过说真的，\n只要愿意花时间学习，\n照顾好自己的身体，\n年龄真的不是限制。\n我们可以从三个地方开始。\n第一，\n每天注意营养的补充。\n平常多吃天然完整的食物，\n像专健和大豆蛋白，\n对体力和耐力都很有帮助。\n营养跟得上，\n身体恢复得才快。\n第二，\n每天坚持一点点运动。\n就算只是去 Gym Room 稍微动一动，\n流一点汗，\n也是在挑战自己的极限。\n第三，\n搭配适合的换食。\n像是换成巧绿、专健和纤语，\n帮身体做好调理。\n不过说真的，\n当初我也觉得年纪大了，\n这些改变会不会太难。\n女儿还笑我，\n这像是年轻人的操法，\n你这个 Aunty 顶得住吗？\n还好啦，\n其实只要每天坚持一点点，\n身体给你的反馈是很真实的。\n现在不仅体力变好了，\n整个人也更有精神。\n如果你也想开始了解营养食疗，\n可以私信我，\n我们一起学习怎么照顾好自己的身体。\n有你们，真好！", "tags": "三高, 胆固醇, 营响, wxnjess", "bait": true, "type": "Video", "likes": 30, "comments": 21, "er": 0.3, "followers": 16764, "date": "2026-10-25", "url": "https://www.instagram.com/p/De6xDSEkjE2/", "video": true, "ratio": 0, "score": 0.55, "status": "未处理", "x": 0.5}, {"id": "DfHo96igeMo", "tracker": "Iyan Yee 竞对", "competitor": "weixiang_jess_fitness", "caption": "咖啡早上这样喝才对！\n早上皮质醇本来就最高，再喝咖啡会更高，食欲不稳、脂肪更容易囤在肚子", "transcript": "早上一起來一空復合咖啡會讓你更容易胖滿2020年最新的研究早上一起來皮脂醇是最高的然後這個時候如果我們又再喝咖啡下去的話皮脂醇會更高皮脂醇就是我們壓力的荷爾蒙這樣的話我們的食慾會比較容易不穩定而且如果那陣子你在長胖的話脂肪會更容易存在肚子那邊這樣要喝咖啡正確的方法是先吃個早餐先然後再喝咖啡這樣的話你洗床已經一兩個小時了皮脂醇的高峰已經下來了而且還有一個好處因為很多人喝咖啡他們腸胃不好或者是容易腥脊那你已經有吃了東西打底之後就比較不會腸胃不舒服也比較不會腥脊了你是愛喝咖啡的朋友嗎一天推特幾杯下面留言告訴我", "brk": "Hook类型: 痛点直击 + 常识反转\n结构: 指出晨起空腹喝咖啡的坏处 → 解释皮质醇与囤积腹部脂肪的原理 → 给出正确做法与额外好处\n为什么火: 抓住上班族每天早上喝咖啡的习惯，用“导致肚子胖”的痛点制造焦虑，提供低成本的纠正方案。\n改编角度: 针对想瘦小腹的族群，结合7天换食或巧绿，指出早上乱喝咖啡不仅胖肚子还会影响代谢，引导咨询健康管理。", "my": "早上起来一睁眼，三年胖了十五公斤，肚子上的肉怎么甩都甩不掉。😂\n\n好多人以为，只要拼命运动少吃一点，就能把腰上的游泳圈减掉。\n\n不过说真的，如果只靠少吃，却忽略了每天吃进去的营养和身体的负担，最后不仅容易累，肚子还是瘦不下来。\n\n第一步，先把每天的饮食简单调整一下。\n\n早上可以试试用营养免疫浓缩食品来做调整，比如用巧绿和专健来代替平时的早餐。\n\n这样做不仅能帮身体补充需要的营养，还能让肚子没有那么大负担。\n\n很多人坚持两个星期左右，就会发现身体轻松了很多。\n\n第二步，给身体足够的水分和温和的滋润。\n\n平时在家里或者出门的时候，可以多准备一些像枸杞花园这样的天然植物饮品。\n\n它里面有很丰富的抗氧化成分，对日常保养特别有帮助。\n\n不管工作有多忙，都要记得照顾好自己的肠胃和精神状态。\n\n第三步，试着给自己安排一套温和的七天换食计划。\n\n按照 Package B 的搭配，一天喝两包巧绿、一包专健和两包纤语，分成两次来用。\n\n这样不仅能让饮食变得很规律，还能帮身体找回清爽的感觉。\n\n我有个二十九岁的男学员，以前就是因为三年胖了十五公斤，试过各种方法都不太行。\n\n后来他跟着做了两个星期的换食，体重真的下降了六公斤，连内脏脂肪指数都掉下来了。\n\n他自己都觉得很意外，睡眠质量和便秘的问题也跟着改善了。\n\n以前总觉得年纪大了或者生活太忙，身材走样是没办法的事。\n\n不过说真的，只要找对方法，每天坚持一点点，改变其实没有那么难。\n\n如果你也想了解怎么开始这样的温和调理，可以私信我聊聊。\n\n有你们，真好！", "tags": "", "bait": false, "type": "Video", "likes": 50, "comments": 6, "er": 0.33, "followers": 16764, "date": "2026-10-30", "url": "https://www.instagram.com/p/DfHo96igeMo/", "video": true, "ratio": 0, "score": 0.41, "status": "未处理", "x": 0.4}, {"id": "Df1_W9ggMUC", "tracker": "Iyan Yee 竞对", "competitor": "weixiang_jess_fitness", "caption": "留言999进群领取【营养师三高饮食计划】\n吃少盐了，血压还是下不来？可能不只是太咸的问题😮\n第一，内脏脂肪太多：会分泌发炎物质，影响调节血压的荷尔蒙，让肾脏留住更多钠和水分\n第二，胰岛素抵抗：肚子变大、血糖一直高，血管受损、弹性变差\n第三，睡眠和压力：长期睡不够、睡眠呼吸中止症，还有压力，像我姐夫 weekday 做工血压就高，weekend 就正常\n你觉得你的血压是哪一个原因？\n#三高 #高血压 #营响 #wxnjess", "transcript": "高血壓下不來可能不只是吃太鹹的問題很多人一高血壓就想到我要吃清單點可是好像吃少鹽了過血壓又不一定會下來的我那這個是為什麼呢?因為除了鹽之外還有至少三件事會影響我們的血壓第一個就是內臟脂肪過多內臟脂肪它不止是將你變肥料而且它會分泌一些發炎的物質和荷爾蒙會影響你的身體調節血壓的荷爾蒙的系統讓你的膠感深淨變得更加的active也讓你的腎臟更加容易的保留鈉和水分所以你喜歡吃少鹽了但是你的血壓還是難控制第二就是胰島素抵抗很多人都不明白胰島素不是血糖這麼跟血壓有關係因為當你的胰島素抵抗增加的時候其中一個症狀就是你的肚子會比較肥肚子比較肥其實就是內臟脂肪增加所以一樣會影響你的血壓而且當你胰島素抵抗的時候你血液裡面的糖是更多血糖一直高的時候也會導致你的血管受損血管的彈性就會下降那這個也是contribute血壓高的原因第三就是睡眠和壓力如果你長期睡眠不足或者你可能有睡眠呼吸中止症就是說你只要睡其實你都休息不夠的話那你的血壓會高是很正常的然後壓力就更加適就好像我姐夫這樣她weekday有做工血壓就高weekend沒有做工血壓就正常所以呢高血壓它不是單一原因造成的不是講說你吃少鹽或者是你接到糖或者是你去減肥你的血壓就一定會下來所以這也是為什麼很多人血壓高很久很多年都調不下來的人如果你本身或者是你身邊有人有高血壓的問題但是又不知道講什麼下面留言999進群領取營養師三高飲食計畫", "brk": "Hook类型: 痛点直击+认知颠覆\n结构: 提出常见误区(吃少盐血压下不来) → 深度剖析三大隐藏原因(内脏脂肪/胰岛素抵抗/睡眠压力) → 引导留言领资料\n为什么火: 戳中长期降压失败人群的痛点，用专业且接地气的逻辑解释了根本原因，信任感强\n改编角度: 结合7天换食案例，直击内脏脂肪高导致三高和肥胖的痛点，引流咨询健康管理方案", "my": "血压一直降不下来，可能不只是因为吃得太咸。\n\n很多人一看到血压高，马上就想到要吃清淡一点。\n不过说真的，就算少吃盐了，血压有时候还是下不来。\n不过说真的，这背后其实还有别的原因。\n\n第一个原因是内脏脂肪太多。\n内脏脂肪不只是让身形改变，它还会分泌一些物质，影响身体的调节系统。\n这样一来，身体更容易留住水分和盐分。\n所以就算平时吃得少盐，身体的负担还是很难减轻。\n\n第二个原因是身体代谢遇到了状况。\n当身体的代谢变慢时，最明显的感觉就是肚子开始变圆。\n肚子变圆其实就是内脏脂肪在增加，这也会给身体带来压力。\n而且这个时候，血管的弹性和状态也会受到影响。\n\n第三个原因是睡眠和压力没有处理好。\n如果长期睡眠不够，或者每天都处于紧绷状态，身体其实一直没有真正休息。\n就像我平时运动前后，如果没有注意调理，身体也会觉得很喘。\n不过说真的，身体的状况从来都不是单一原因造成的。\n\n有个29岁的男生，三年里胖了15公斤，想要调整身体。\n他开始尝试调整饮食，做了两个星期的换食。\n体重调整了6公斤，内脏脂肪指数也有了变化，睡眠质量好了，状态也改善了。\n这就是调整方法之后带来的真实改变。\n\n以前总是觉得只要少吃一点就行，结果卡在原地不知道怎么做。\n后来用了正确的方法，每天认真补充天然的营养，配合简单的调整。\n整个人轻松了很多，体力也慢慢变好。\n不挑战一下自己，都不知道身体的适应能力有多强。\n\n如果你也想开始调整，可以私信我了解健康咨询。\n我们一起找适合自己的节奏。\n有你们，真好！", "tags": "三高, 高血压, 营响, wxnjess", "bait": true, "type": "Video", "likes": 33, "comments": 10, "er": 0.26, "followers": 16764, "date": "2026-11-17", "url": "https://www.instagram.com/p/Df1_W9ggMUC/", "video": true, "ratio": 0, "score": 0.38, "status": "未处理", "x": 0.4}, {"id": "Dgp8xKwpAQY", "tracker": "Iyan Yee 竞对", "competitor": "shirley", "caption": "Homemade gesso is what goes underneath the gold! Gesso allows me to achieve low relief patterns and make my gold leaf paintings look sculpted. This is my process for water gilding.", "transcript": "li slopes clams 해etos 모인 �玉 이란 너무 Living 땅ム자", "brk": "Hook类型: 视觉好奇/工艺展示\n结构: 成品展示 → 核心工艺揭秘 → 详细制作步骤\n为什么火: 展示小众且治愈的传统手工艺过程，满足观众的好奇心与解压心理\n改编角度: 可拍摄7天换食的冲泡与质感展示，配合“3年胖15kg靠这杯瘦6kg”的真实蜕变过程，直击减脂痛点", "my": "三年胖了15kg，你是不是也试过各种方法却瘦不下来？\n\n很多人以为，想要瘦身调理身体，\n就得天天去 Gym Room 疯狂虐待自己，\n或者花大钱买一堆复杂的课程来吃。\n\n不过说真的，其实不是这样的，\n关键往往在于你每天吃进去的营养到底有没有选对。\n\n今天分享三个很多普通人都在用的日常方法。\n\n第一个方法，每天试着喝一包巧绿。\n里面有很棒的植物营养，\n不仅能帮你补充日常需要的能量，\n在进行换食的时候，\n身体也能得到很好的营养支持。\n\n第二个方法，搭配一包专健来补充优质大豆蛋白。\n像我平时重训前后都会喝它，\n不仅体力跟耐力都有很大的帮助，\n就算练得比较狠，\n隔天肌肉也不会觉得酸痛难受。\n\n第三个方法，每天来两包纤语。\n它可以帮我们做好日常的身体调理，\n把肚子里的负担好好清理一下，\n整个人感觉轻盈很多，\n连睡眠质量都跟着变好了。\n\n【剪辑:这里放案例画面】\n有一个 29 岁的男生，未婚，\n三年胖了 15kg，\n一直想要减重和调理身体。\n他试了做两个星期的换食，\n体重就下降了 6kg，\n内脏脂肪从指数 7 下降到 4，\n连便秘的问题都改善了。\n\n以前总觉得自己年纪大了或者没办法坚持，\n常常练到一半就觉得很喘很累，\n觉得身体怎么调理都调不好。\n现在懂得配合对的营养和换食，\n不仅体力和耐力变好了，\n连原本困扰的便秘也改善了，\n生活真的变得很可爱。\n\n如果你也想要了解适合自己的换食配套，\n随时来私信我，\n我们一起聊聊怎么开始。\n\n嘴巴喊累，下次还是会乖乖去报到！", "tags": "", "bait": false, "type": "Video", "likes": 70, "comments": 21, "er": 0.24, "followers": 38091, "date": "2026-12-07", "url": "https://www.instagram.com/p/Dgp8xKwpAQY/", "video": true, "ratio": 0, "score": 0.35, "status": "未处理", "x": 0}, {"id": "DgsEAqrHP7b", "tracker": "Iyan Yee 竞对", "competitor": "weixiang_jess_fitness", "caption": "导致高血压的一个坏习惯😮90%人不知道\n留言999进群领取【营养师三高饮食计划】\n你一天喝几杯水？\n#三高 #高血压 #营响 #wxnjess", "transcript": "", "brk": "Hook类型: 痛点直击 + 信息差悬念\n结构: 抛出高血压坏习惯(A) → 揭示90%人不知的真相(B) → 引导留言领资料(C)\n为什么火: 利用“90%人不知”制造认知盲区，精准锁定三高人群的健康焦虑。\n改编角度: 改编为“90%人不知的内脏脂肪超标习惯”，用7天换食帮三高及肥胖人群内脏脂肪从7降到4。", "my": "导致高血压的一个坏习惯\n90%的人都不知道\n不过说真的\n很多人以为只要少吃盐就能控制\n其实还不够\n还有更重要的日常细节被忽略了\n今天分享三个很实用的调整方法\n第一\n每天注意水分的补充\n很多人忙起来一整天喝不到两杯水\n身体代谢没有足够的水分怎么行\n第二\n选择天然完整的优质营养\n像我平时训练前后都会补充专健\n给身体刚刚好的支持\n第三\n三餐搭配要留意营养均衡\n不要只挑自己喜欢吃的东西\n不过说真的\n以前我总觉得只要有运动就够了\n忽略了吃进肚子里的东西也很重要\n现在调整过来\n每天感觉体力和耐力都有很大的帮助\n如果你也想了解自己的饮食和营养状况\n随时来找我做个免费健康咨询\n有你们，真好", "tags": "三高, 高血压, 营响, wxnjess", "bait": true, "type": "Video", "likes": 49, "comments": 0, "er": 0.29, "followers": 16764, "date": "2026-12-08", "url": "https://www.instagram.com/p/DgsEAqrHP7b/", "video": true, "ratio": 0, "score": 0.29, "status": "未处理", "x": 0.3}, {"id": "De94DPHp3AW", "tracker": "Iyan Yee 竞对", "competitor": "shirley", "caption": "I love these live water gilding demos where everyone in the room gets to participate and learn about this ancient technique of applying gold to wood panel. #watergilding #goldleafart \n\nThank you @debuckgallery for being such a fabulous co-host!", "transcript": "Here's a clip of a live gilding event the Bug Gallery and I hosted in New York last month. I used Manetti 24 karat gold from Florence. It's 1.5 times the weight of normal gold leaf. I pick it up here with a thorns tip very carefully making sure the gold does not split and I used something called the Gilders lacquer which is mixed with water and rabbits can glue to put it on my wood panel and the goal really is to have the gold leaf just float on top of the panel. I'm picking up with a thorns tip and just lay it down. Here I'm picking up the gold leaf with something different called the Gilders tip. I try to hold my breath. The gold leaf is extremely thin and finicky. Again I wet the surface of the panel and lay down the leaf. It took me several months to practice this technique. People here are playing with the surface of 24 karat gold versus imitation gold. Thanks everyone for coming out!", "brk": "Hook类型: 痛点直击 / 成果展示\n结构: 痛点抛出（3年胖15kg） → 换食方案揭秘（7天/14天调理） → 真实瘦身与内脏脂肪下降成果\n为什么火: 用极具反差的真实案例数据（29岁男2周瘦6kg、内脏脂肪7降到4）直击减肥人群痛点\n改编角度: 拍摄29岁男生执行7天换食瘦6kg、内脏脂肪7降4的真实记录，引出RM500换食配套的调理效果", "my": "", "tags": "watergilding, goldleafart", "bait": false, "type": "Video", "likes": 74, "comments": 6, "er": 0.21, "followers": 38091, "date": "2026-10-26", "url": "https://www.instagram.com/p/De94DPHp3AW/", "video": true, "ratio": 0, "score": 0.24, "status": "未处理", "x": 0}]</script>
+<script>
+const DATA = JSON.parse(document.getElementById('data').textContent);
+const SUPA = 'https://wuikvmjujntrpbovnjwe.supabase.co';
+const ANON = 'sb_publishable_h7MA9WFDB4euRb__B8N0OA_2ZjNE1oe';
+document.getElementById('updated').textContent = '数据更新于 2026-12-11 12:21 (GMT+8)';
+
+const $ = id => document.getElementById(id);
+const I = n => '<svg class="ic"><use href="#i-' + n + '"/></svg>';
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => n >= 1e6 ? (n/1e6).toFixed(1)+'M' : n >= 1e3 ? (n/1e3).toFixed(1)+'K' : String(n);
+const getKey = () => ANON;  // anon key is baked in — safe, can only change status
+const firstLine = c => ((c || '').split('\n').map(l => l.trim()).filter(Boolean)[0] || '(无文案)');
+const byRec = {}; DATA.forEach(d => byRec[d.id] = d);
+
+function toast(msg, ok) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  t.style.borderColor = ok ? 'var(--green)' : 'var(--red)';
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+// ---- mission card ----
+function renderMission() {
+  const role = localStorage.getItem('tm_role') || '';
+  const name = localStorage.getItem('tm_name') || '';
+  const pend = DATA.filter(d => d.status === '未处理').length;
+  const hot = DATA.filter(d => d.status === '未处理' && (d.x || 0) >= 2).length;
+  const queue = DATA.filter(d => d.status === '拍摄中').length;
+  const done = DATA.filter(d => d.status === '已处理').length;
+  const m = $('mission');
+  if (role === 'Marketer') {
+    m.innerHTML = '<div class="mt">' + I('flame') + esc(name) + ',任务:从待挑选里选出值得拍的</div>'
+      + '<div class="md">待挑选 <b>' + pend + '</b> 条(其中真爆款 ×2+ 有 <b>' + hot + '</b> 条)'
+      + ' · 从下面清单直接选,或去雷达细看</div>';
+  } else if (role === 'Content Creator') {
+    m.innerHTML = '<div class="mt">' + I('video') + esc(name) + ',任务:清空拍摄中队列</div>'
+      + '<div class="md">队列还有 <b>' + queue + '</b> 条待做 · 已完成共 <b>' + done + '</b> 条</div>';
+  } else {
+    m.innerHTML = '<div class="mt">' + I('flame') + '团队概览</div>'
+      + '<div class="md">待挑选 <b>' + pend + '</b> 条 · 拍摄中 <b>' + queue + '</b> 条 · 已完成 <b>' + done + '</b> 条</div>';
+  }
+}
+
+function orderSections() {
+  // Marketer sees picks first; Creator sees shooting queue first
+  if ((localStorage.getItem('tm_role') || '') === 'Marketer') {
+    $('secShoot').parentNode.insertBefore($('secPick'), $('secShoot'));
+  } else {
+    $('secPick').parentNode.insertBefore($('secShoot'), $('secPick'));
+  }
+}
+
+// ---- identity ----
+function meLabel() {
+  const n = localStorage.getItem('tm_name'), r = localStorage.getItem('tm_role');
+  $('meLabel').innerHTML = n ? '<b>' + esc(n) + '</b>&nbsp;· ' + esc(r || '') : '未登记';
+}
+function showOverlay() {
+  $('oName').value = localStorage.getItem('tm_name') || '';
+  $('oRole').value = localStorage.getItem('tm_role') || 'Marketer';
+  $('overlay').classList.add('show');
+}
+$('oSave').onclick = () => {
+  const n = $('oName').value.trim();
+  if (!n) { $('oName').focus(); return; }
+  localStorage.setItem('tm_name', n);
+  localStorage.setItem('tm_role', $('oRole').value);
+  $('overlay').classList.remove('show');
+  meLabel(); orderSections(); renderMission();
+  refreshStatuses();
+};
+$('meBtn').onclick = showOverlay;
+meLabel();
+if (!localStorage.getItem('tm_name')) showOverlay();
+
+// ---- tabs ----
+document.querySelectorAll('.ntab').forEach(t => t.onclick = () => {
+  document.querySelectorAll('.ntab').forEach(x => x.classList.toggle('on', x === t));
+  document.querySelectorAll('.page').forEach(p => p.classList.toggle('on', p.id === 'p-' + t.dataset.p));
+  if (t.dataset.p === 'radar' && !$('radarWrap').querySelector('iframe')) {
+    const f = document.createElement('iframe'); f.src = 'index.html'; $('radarWrap').appendChild(f);
+  }
+});
+
+// ---- status write ----
+async function setStatus(d, val) {
+  try {
+    const r = await fetch(SUPA + '/rest/v1/posts?post_id=eq.' + encodeURIComponent(d.id), {
+      method: 'PATCH',
+      headers: { 'apikey': ANON, 'Content-Type': 'application/json', 'Prefer': 'return=minimal' },
+      body: JSON.stringify({ status: val })
+    });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    d.status = val;
+    cacheStatus(d.id, val);
+    toast('✓ @' + d.competitor + ' → ' + val, true);
+  } catch (e) {
+    toast('失败: ' + e.message, false);
+  }
+  renderWork();
+}
+
+// ---- 今日工作 ----
+function pillBtn(cls, icon, label) {
+  return '<button class="pill ' + cls + '">' + I(icon) + label + '</button>';
+}
+
+function renderWork() {
+  const pend = DATA.filter(d => d.status === '未处理');
+  const shoot = DATA.filter(d => d.status === '拍摄中');
+  const done = DATA.filter(d => d.status === '已处理');
+  $('stPending').textContent = pend.length;
+  $('stShoot').textContent = shoot.length;
+  $('stDone').textContent = done.length;
+
+  // shooting queue
+  const sl = $('shootList'); sl.innerHTML = '';
+  if (!shoot.length) sl.innerHTML = '<div class="none">队列是空的 — Marketer 去爆款雷达挑几条拖进「拍摄中」</div>';
+  shoot.forEach(d => {
+    const r = document.createElement('div'); r.className = 'row';
+    r.innerHTML = '<a class="who2" href="https://www.instagram.com/' + d.competitor + '/" target="_blank">@' + esc(d.competitor) + '</a>'
+      + ((d.x || 0) >= 2 ? '<span class="xb">×' + d.x + '</span>' : '')
+      + '<span class="hookline">' + esc(firstLine(d.caption)) + '</span>'
+      + '<a class="pill" href="' + d.url + '" target="_blank">' + I('ext') + '原帖</a>'
+      + pillBtn('ok', 'check', '完成') + pillBtn('bad', 'x', '退回');
+    const btns = r.querySelectorAll('button');
+    btns[0].onclick = () => setStatus(d, '已处理');
+    btns[1].onclick = () => setStatus(d, '未处理');
+    sl.appendChild(r);
+  });
+
+  // picks
+  const picks = pend.filter(d => (d.x || 0) >= 2).sort((a, b) => (b.x || 0) - (a.x || 0)).slice(0, 8);
+  const pl = $('pickList'); pl.innerHTML = '';
+  if (!picks.length) pl.innerHTML = '<div class="none">暂时没有 ×2 以上的未处理爆款 — 等周一自动抓新数据</div>';
+  picks.forEach(d => {
+    const r = document.createElement('div'); r.className = 'row';
+    r.innerHTML = '<span class="xb">×' + d.x + '</span>'
+      + '<a class="who2" href="https://www.instagram.com/' + d.competitor + '/" target="_blank">@' + esc(d.competitor) + '</a>'
+      + '<span class="hookline">' + esc(firstLine(d.caption))
+      + '<small>🔥' + d.score + ' · ER ' + d.er + '% · 💬' + fmt(d.comments) + '</small></span>'
+      + '<a class="pill" href="' + d.url + '" target="_blank">' + I('ext') + '原帖</a>'
+      + pillBtn('ok', 'video', '选中拍摄') + pillBtn('bad', 'x', '跳过');
+    const btns = r.querySelectorAll('button');
+    btns[0].onclick = () => setStatus(d, '拍摄中');
+    btns[1].onclick = () => setStatus(d, '跳过');
+    pl.appendChild(r);
+  });
+  renderMission();
+}
+
+function applyStatusCache() {
+  try {
+    const c = JSON.parse(localStorage.getItem('st_cache') || '{}');
+    Object.keys(c).forEach(rid => { const d = byRec[rid]; if (d) d.status = c[rid]; });
+  } catch (e) {}
+}
+
+function cacheStatus(rid, val) {
+  try {
+    const c = JSON.parse(localStorage.getItem('st_cache') || '{}');
+    c[rid] = val; localStorage.setItem('st_cache', JSON.stringify(c));
+  } catch (e) {}
+}
+
+// ---- live statuses from Supabase ----
+async function refreshStatuses() {
+  applyStatusCache(); renderWork();  // last-known statuses first
+  if (Date.now() - (+localStorage.getItem('st_ts') || 0) < 600000) return;  // 10-min throttle
+  localStorage.setItem('st_ts', String(Date.now()));
+  const fresh = {};
+  try {
+    const r = await fetch(SUPA + '/rest/v1/posts?select=post_id,status', { headers: { 'apikey': ANON } });
+    if (!r.ok) return;
+    (await r.json()).forEach(row => {
+      const d = byRec[row.post_id];
+      if (d) d.status = row.status || '未处理';
+      if (row.status && row.status !== '未处理') fresh[row.post_id] = row.status;
+    });
+    localStorage.setItem('st_cache', JSON.stringify(fresh));
+    renderWork();
+  } catch (e) {}
+}
+
+orderSections();
+renderMission();
+renderWork();
+refreshStatuses();
+</script>
+<script>
+(function () {
+  var bs = document.querySelectorAll('.theme button');
+  function mark() { bs.forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-t') === vrTheme.get())); }); }
+  bs.forEach(function (b) { b.addEventListener('click', function () { vrTheme.set(b.getAttribute('data-t')); }); });
+  document.addEventListener('themechange', mark);
+  mark();
+})();
+</script>
+</body>
+</html>
