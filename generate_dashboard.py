@@ -27,7 +27,7 @@ SUPABASE_ANON_KEY = os.environ.get("SUPABASE_ANON_KEY", "")  # public key, baked
 # Falls back to sensible defaults so the page still builds before they're set.
 BRAND = os.environ.get("BRAND") or "爆款雷达"
 SYNC_DAY = os.environ.get("SYNC_DAY") or "每周"
-TRACKER_LABEL = {"IG": BRAND + " 竞对"}
+TRACKER_LABEL = {"IG": BRAND + " 竞对", "FB": BRAND + " · Facebook"}
 STATUSES = ["未处理", "拍摄中", "已处理", "跳过"]
 
 # comment-bait CTA patterns — require an explicit gated keyword:
@@ -63,7 +63,43 @@ def fetch_posts(key):
     return rows
 
 
-def _handle(name):
+FB_NON_PAGE = {"share", "watch", "reel", "reels", "story.php", "permalink.php",
+               "photo", "photo.php", "photos", "videos", "groups", "events",
+               "posts", "hashtag", "people", "login", "l.php"}
+
+
+def _fb_handle(name):
+    n = (name or "").strip()
+    if not n:
+        return ""
+    if "facebook.com" in n or "fb.com" in n or n.startswith("http"):
+        if not n.startswith("http"):
+            n = "https://" + n
+        u = urllib.parse.urlparse(n)
+        parts = [p for p in u.path.split("/") if p]
+        if parts and parts[0] == "profile.php":
+            return (urllib.parse.parse_qs(u.query).get("id") or [""])[0].strip()
+        if parts and parts[0] == "people" and len(parts) >= 3:
+            return parts[2].strip().lower()
+        if parts and parts[0] == "pg" and len(parts) >= 2:
+            parts = parts[1:]
+        if not parts or parts[0].lower() in FB_NON_PAGE:
+            return ""
+        return parts[0].strip().lower()
+    return n.lstrip("@").strip().lower()
+
+
+def page_url(tracker, handle):
+    h = handle or ""
+    if tracker == "FB":
+        return (f"https://www.facebook.com/profile.php?id={h}" if h.isdigit()
+                else f"https://www.facebook.com/{h}/")
+    return f"https://www.instagram.com/{h}/"
+
+
+def _handle(name, tracker="IG"):
+    if tracker == "FB":
+        return _fb_handle(name)
     """Normalise a competitor handle the way sync_content.py does, so the two
     scripts always agree on what '@Nike' and 'instagram.com/nike/' mean."""
     n = (name or "").strip()
@@ -82,7 +118,7 @@ def fetch_active_handles(key):
     skips filtering, so a key problem or an older schema still builds the full
     dashboard instead of an empty one.
     """
-    url = f"{SUPABASE_URL}/rest/v1/competitors?select=username,active"
+    url = f"{SUPABASE_URL}/rest/v1/competitors?select=username,tracker,active"
     req = urllib.request.Request(url, headers={"apikey": key})
     try:
         with urllib.request.urlopen(req, timeout=60) as resp:
@@ -95,8 +131,15 @@ def fetch_active_handles(key):
         print("  WARNING: the competitors table is empty - "
               "showing every account that has posts")
         return None
-    return {h for h in (_handle(r.get("username"))
-                        for r in rows if r.get("active")) if h}
+    out = set()
+    for r in rows:
+        if not r.get("active"):
+            continue
+        t = (r.get("tracker") or "IG").upper()
+        h = _handle(r.get("username"), t)
+        if h:
+            out.add(t + ":" + h)
+    return out
 
 
 def normalize(r):
@@ -110,6 +153,10 @@ def normalize(r):
     return {
         "id": post_id,
         "tracker": TRACKER_LABEL.get(r.get("tracker"), r.get("tracker") or "AI Competitors"),
+        "tk": (r.get("tracker") or "IG").upper(),
+        "shares": r.get("shares") or 0,
+        "views": r.get("views") or 0,
+        "page": page_url((r.get("tracker") or "IG").upper(), r.get("competitor") or ""),
         "competitor": r.get("competitor") or "",
         "caption": caption,
         "transcript": tr if tr not in ("(转录失败)", "(视频不可用)", "(无口播内容)") else "",
@@ -123,7 +170,8 @@ def normalize(r):
         "er": round(float(er) * 100, 2),
         "followers": r.get("followers") or 0,
         "date": r.get("post_date") or "",
-        "url": r.get("post_url") or f"https://www.instagram.com/p/{post_id}/",
+        "url": r.get("post_url") or (f"https://www.instagram.com/p/{post_id}/" if (r.get("tracker") or "IG").upper() != "FB"
+                                  else page_url("FB", r.get("competitor") or "")),
         "video": bool(r.get("is_video")) or (r.get("post_type") in ("Video", "Reel")) or bool(r.get("video_url")),
         "ratio": 0,
         "score": float(r.get("viral_score") or 0),
@@ -381,6 +429,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
   <symbol id="i-heart" viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.29 1.51 4.04 3 5.5l7 7Z"/></symbol>
   <symbol id="i-msg" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></symbol>
   <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
   <symbol id="i-trend" viewBox="0 0 24 24"><path d="M22 7l-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/></symbol>
   <symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></symbol>
@@ -411,6 +460,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       <option value="x">按 爆款倍数 (vs 自家平均)</option>
       <option value="score">按 Viral Score</option>
       <option value="er">按 Engagement Rate</option>
+      <option value="shares">按 Shares 分享 (FB)</option>
       <option value="comments">按 Comments</option>
       <option value="likes">按 Likes</option>
       <option value="date">按 最新日期</option>
@@ -434,7 +484,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
   <div class="empty" id="empty" style="display:none"><svg class="ic"><use href="#i-search"/></svg>没有符合条件的帖子</div>
   <div class="more" id="moreWrap" style="display:none"><button id="moreBtn">载入更多</button></div>
 </main>
-<footer>数据来源 Supabase · __SYNC_DAY__自动更新 · 状态更改即时同步全团队 · 视频由 Instagram 官方 embed 播放</footer>
+<footer>数据来源 Supabase · __SYNC_DAY__自动更新 · 状态更改即时同步全团队 · 视频由 Instagram / Facebook 官方 embed 播放</footer>
 <div id="toast"></div>
 <script id="data" type="application/json">__DATA__</script>
 <script>
@@ -492,7 +542,7 @@ function basePool() {
 function filtered() {
   const s = $('fSort').value;
   let arr = basePool().filter(d => curTab === '全部' || d.status === curTab);
-  const key = { score:'score', er:'er', comments:'comments', likes:'likes', x:'x' }[s];
+  const key = { score:'score', er:'er', comments:'comments', likes:'likes', shares:'shares', x:'x' }[s];
   if (s === 'date') arr.sort((a,b) => (b.date||'').localeCompare(a.date||''));
   else arr.sort((a,b) => (b[key]||0) - (a[key]||0));
   return arr;
@@ -529,8 +579,13 @@ const io = new IntersectionObserver(entries => {
       const el = e.target, pid = el.dataset.pid;
       if (!el.querySelector('iframe')) {
         const f = document.createElement('iframe');
-        f.src = 'https://www.instagram.com/p/' + pid + '/embed/';
-        f.loading = 'lazy'; f.allow = 'autoplay; encrypted-media';
+        if (el.dataset.tk === 'FB') {
+          f.src = 'https://www.facebook.com/plugins/' + (el.dataset.v === '1' ? 'video' : 'post') + '.php?href='
+            + encodeURIComponent(el.dataset.url) + '&show_text=false&width=500';
+        } else {
+          f.src = 'https://www.instagram.com/p/' + pid + '/embed/';
+        }
+        f.loading = 'lazy'; f.allow = 'autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share';
         el.appendChild(f);
       }
       io.unobserve(el);
@@ -578,11 +633,11 @@ function card(d, idx) {
   const hook = lines[0] || '';
   const tr = (d.transcript && d.transcript !== '(转录失败)' && d.transcript !== '(无口播内容)') ? d.transcript : '';
   el.innerHTML = `
-    <div class="embed" data-pid="${d.id}"><div class="ph"><svg class="ic"><use href="#i-${typeIcon}"/></svg></div></div>
+    <div class="embed" data-pid="${d.id}" data-tk="${d.tk}" data-url="${esc(d.url)}" data-v="${d.video ? 1 : 0}"><div class="ph"><svg class="ic"><use href="#i-${typeIcon}"/></svg></div></div>
     <div class="meta">
       <div class="row1">
         <span class="handle" title="拖到上方 tab 即可归类">${I('grip')}</span>
-        <a class="who" href="https://www.instagram.com/${d.competitor}/" target="_blank">@${d.competitor}</a>
+        <a class="who" href="${d.page}" target="_blank">${d.tk === 'FB' ? '' : '@'}${esc(d.competitor)}</a>
         <span class="badge">${d.type || '-'}</span>
         ${days !== null && days <= 7 ? '<span class="badge bnew">' + I('star') + '新帖</span>' : ''}
         ${horse ? '<span class="badge bhorse">' + I('zap') + '黑马</span>' : ''}
@@ -593,8 +648,10 @@ function card(d, idx) {
         <span class="num hot" title="Viral Score">${I('flame')}<b>${d.score}</b></span>
         ${(d.x || 0) >= 2 ? '<span class="num x" title="是自家平均热度的多少倍">' + I('trend') + '<b>×' + d.x + '</b></span>' : ''}
         <span class="num er" title="Engagement Rate">${I('pct')}<b>${d.er}%</b></span>
-        <span class="num" title="Likes">${I('heart')}<b>${d.likes > 0 ? fmt(d.likes) : '隐藏'}</b></span>
+        <span class="num" title="${d.tk === 'FB' ? 'Reactions 心情反应' : 'Likes'}">${I('heart')}<b>${d.likes > 0 || d.tk === 'FB' ? fmt(d.likes) : '隐藏'}</b></span>
         <span class="num" title="Comments">${I('msg')}<b>${fmt(d.comments)}</b></span>
+        ${d.tk === 'FB' ? '<span class="num" title="Shares 分享">' + I('share') + '<b>' + fmt(d.shares) + '</b></span>' : ''}
+        ${d.tk === 'FB' && d.views > 0 ? '<span class="num" title="Views 播放">' + I('video') + '<b>' + fmt(d.views) + '</b></span>' : ''}
         <span class="num" title="Followers">${I('users')}<b>${fmt(d.followers)}</b></span>
       </div>
       <div class="cap" onclick="this.classList.toggle('open')"></div>
@@ -605,7 +662,7 @@ function card(d, idx) {
         ${tr ? '<button class="abtn mic" title="复制视频口播逐字稿">' + I('mic') + '口播</button>' : ''}
         ${d.my ? '<button class="abtn minec" title="复制我的改写口播稿(可直接拍)">' + I('mic') + '我的稿</button>' : ''}
         <button class="abtn brief" title="复制拍摄 Brief(数据+Hook+AI拆解+我的稿+口播稿+文案)">${I('clip')}Brief</button>
-        <a class="abtn" href="${d.url}" target="_blank" title="打开 Instagram 原帖">${I('ext')}</a></div>
+        <a class="abtn" href="${d.url}" target="_blank" title="${d.tk === 'FB' ? '打开 Facebook 原帖' : '打开 Instagram 原帖'}">${I('ext')}</a></div>
     </div>`;
   const capEl = el.querySelector('.cap');
   const restTxt = lines.slice(1).join('\\n');
@@ -1005,7 +1062,7 @@ TEAM_TEMPLATE = """<!DOCTYPE html>
       <ol>
         <li>打开 Supabase「<b>competitors</b>」表,加一行</li>
         <li><b>Username</b>:贴账号名或 IG <b>主页</b>链接都行(带 ?igsh= 参数没关系;不要贴帖子链接)</li>
-        <li><b>Tracker</b>:选 IG Competitors 或 AI Competitors</li>
+        <li><b>Tracker</b>:填 IG(Instagram 账号)或 FB(Facebook 公开专页)</li>
         <li><b>Active</b>:打勾✅ — <b>没勾不会抓</b></li>
         <li>每周一自动生效;停止追踪 = 取消勾,不用删行</li>
       </ol>
@@ -1160,7 +1217,7 @@ function renderWork() {
   if (!shoot.length) sl.innerHTML = '<div class="none">队列是空的 — Marketer 去爆款雷达挑几条拖进「拍摄中」</div>';
   shoot.forEach(d => {
     const r = document.createElement('div'); r.className = 'row';
-    r.innerHTML = '<a class="who2" href="https://www.instagram.com/' + d.competitor + '/" target="_blank">@' + esc(d.competitor) + '</a>'
+    r.innerHTML = '<a class="who2" href="' + d.page + '" target="_blank">' + (d.tk === 'FB' ? '' : '@') + esc(d.competitor) + '</a>'
       + ((d.x || 0) >= 2 ? '<span class="xb">×' + d.x + '</span>' : '')
       + '<span class="hookline">' + esc(firstLine(d.caption)) + '</span>'
       + '<a class="pill" href="' + d.url + '" target="_blank">' + I('ext') + '原帖</a>'
@@ -1178,7 +1235,7 @@ function renderWork() {
   picks.forEach(d => {
     const r = document.createElement('div'); r.className = 'row';
     r.innerHTML = '<span class="xb">×' + d.x + '</span>'
-      + '<a class="who2" href="https://www.instagram.com/' + d.competitor + '/" target="_blank">@' + esc(d.competitor) + '</a>'
+      + '<a class="who2" href="' + d.page + '" target="_blank">' + (d.tk === 'FB' ? '' : '@') + esc(d.competitor) + '</a>'
       + '<span class="hookline">' + esc(firstLine(d.caption))
       + '<small>🔥' + d.score + ' · ER ' + d.er + '% · 💬' + fmt(d.comments) + '</small></span>'
       + '<a class="pill" href="' + d.url + '" target="_blank">' + I('ext') + '原帖</a>'
@@ -1273,9 +1330,9 @@ def main():
     # later brings the whole history with it.
     active = fetch_active_handles(svc)
     if active is not None:
-        kept = [p for p in unique if _handle(p["competitor"]) in active]
+        kept = [p for p in unique if (p["tk"] + ":" + _handle(p["competitor"], p["tk"])) in active]
         dropped = sorted({p["competitor"] for p in unique
-                          if _handle(p["competitor"]) not in active})
+                          if (p["tk"] + ":" + _handle(p["competitor"], p["tk"])) not in active})
         if kept:
             if dropped:
                 print("  hidden (active not ticked): " + ", ".join(dropped))
